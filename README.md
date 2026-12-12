@@ -74,7 +74,7 @@
 ./check.sh    # 17 の場面の粒の動きを点検する（Node.js）
 ```
 
-版を上げるときは `VERSION` を直して作り直し、git のタグ（`v1.2.10` の形）を打ちます。2 桁目が上がるときは「更新記録」に 1 行足します。閲覧数を数えるための Cloudflare Web Analytics のトークンは `build.sh` に書いてあります（`CIRCLEFLOW_CF_TOKEN= ./build.sh` で計測なしに作れます。複製して公開するときは自分のトークンに替えるか空にしてください）。
+版を上げるときは `VERSION` を直して作り直し、git のタグ（`v1.2.10` の形）を打ちます。4 言語の「更新記録」には、利用者にとっての主な変更をマイナーバージョンごとに 1 行でまとめます。リリース候補や修正版では同じ行を更新します。閲覧数を数えるための Cloudflare Web Analytics のトークンは `build.sh` に書いてあります（`CIRCLEFLOW_CF_TOKEN= ./build.sh` で計測なしに作れます。複製して公開するときは自分のトークンに替えるか空にしてください）。
 
 `check.sh` は場面ごとに、粒が管の外にはみ出していないこと、巻き戻しても同じ状態になること、1 回換気量（1 呼吸で肺胞へ入る粒の数）、吸収剤を使い切るまでの呼吸の数を表示します。 換気粒数、吸収剤の交換、APL 弁、4言語の経路も検査します。別途 Playwright（Chromium・WebKit）を使える環境では `node tests/browser.cjs` で画面を検査できます。
 
@@ -113,28 +113,21 @@
 
 ## 更新記録
 
-| 版 | 日付 | 内容 |
+| 版 | 日付 | 主な変更 |
 |---|---|---|
-| 1.10.0-rc.8 | 2026-12-13 | ブロワ式の呼気中に循環へ分かれる粒の選び方を修正し、15呼吸の粒数と連続流近似を比較する表を追加。 |
-| 1.10.0-rc.7 | 2026-12-13 | ブロワ式の人工呼吸に吸気中の循環を比較する設定と通過数を追加。 |
-| 1.10.0-rc.6 | 2026-12-13 | ブロワ式の用手換気を低速回転の表示に修正し、余剰ガスの排出分岐を比較する図を追加。 |
-| 1.10.0-rc.5 | 2026-12-13 | ブロワ式で呼気側の管容量とバッグ内の混合方法を比較する図を追加。 |
-| 1.10.0-rc.4 | 2026-12-13 | 「くわしく」にブロワ式の粒の細分化を比較する図を追加。 |
-| 1.10.0-rc.3 | 2026-12-13 | ブロワ式の人工呼吸で管の容量を図の長さから独立させ、流量の端数を持ち越して 1 呼吸の換気量を 13 粒に統一。 |
-| 1.10.0-rc.2 | 2026-12-13 | ブロワ式の人工呼吸で吸収剤のメーターを押すと、吸収装置側へ入ったオレンジの粒を経路別に表示。 |
-| 1.10.0-rc.1 | 2026-12-13 | 用手換気の弁と解説、吸収剤の表示、横画面のツアーを修正。比較・観察課題とテーマ選択を追加。 |
-| 1.9 | 2026-11-08 | 中国語（繁体字・台湾）版を追加（`zh-tw/index.html`）。図の文字・画面・部品の解説・場面の説明・ツアーを台湾の用語で訳した。図の識別色は日本の色のままで、ボンベの解説に台湾の医療用ボンベの色を書いた。日本語版は、ブラウザの言語が繁体字（台湾・香港など）なら繁体字版を案内する。狭い画面の見出しは、言語リンクが 3 つになったぶん間隔を詰めた。1.9.1（11-08）：繁体字版の N₂O の名前を「一氧化二氮」にそろえ、検索エンジン向けの構造化データ（JSON-LD）を加えた。1.9.2（11-08）：ほかのページに幅 800 px ほどで埋め込んだときなどに上の帯の右端（「くわしく」「全画面」）が切れていたので、帯に入りきらないときは副題・言語の表記・ボタンの表記の順に短くする |
-| 1.8 | 2026-11-08 | 中国語（簡体字）版を追加（`zh/index.html`）。図の文字・画面・部品の解説・場面の説明・ツアーを中国語にした。図の識別色は日本の色のままで、中央配管とボンベの解説に中国の色（配管は GB 50751、ボンベは GB/T 7144）を書いた。日本語版は、ブラウザの言語が中国語なら中国語版を案内する。1.8.1（11-08）：公開ページの閲覧数を Cloudflare Web Analytics で数える（cookie なし。ページの下に表示）。1.8.2（11-08）：検索結果の説明と、SNS でリンクを共有したときのプレビュー（画像は日英中ごと）を付けた。サイトマップと引用情報（`CITATION.cff`）を追加。1.8.3（11-08）：Zenodo に保存するためのメタデータ（`.zenodo.json`）と、検索エンジンの所有確認のタグを追加 |
-| 1.7 | 2026-11-05 | 平林剛先生の提案で 2 つ追加。①吸収装置のバイパス（ベローズ式の図。一部の機種にある迂回路を栓つきで描き、「バイパス」ボタンで開閉。開くと粒は吸収剤を通らず CO₂ が患者へ戻り、作動中は赤い札で知らせる。巻き戻しても同じ時刻に開閉）。1.7.1：著者の判断でボタンと見どころの段をなくし、図に閉じた姿で描いて解説するだけに（25 段）。1.7.2：ブロワ式の図に外気取り込み弁（陰圧防止）を描き足し、「回路のガスが足りないとき」をピストン式・ブロワ式とも弁が開く形に。換気中に吸収剤を交換できる仕組みが 4 方式すべての機種にあること（GE・Mindray・Flow-i のバイパス、Dräger の CLIC アダプター）を追記。1.7.3：見どころを 32 段に組み直し、冒頭に「ガスを送り出すしくみ」（4 方式）、吸収剤の節に「換気を止めずに吸収剤を交換する」、最後に「回路のガスが足りないとき」（4 方式。ピストン式・ブロワ式の外気取り込み弁を含む）を加え、気化器の段のブロワ式の重複を整理。1.7.4：見どころの「換気を止めずに吸収剤を交換する」の段で、バイパス弁を 2 呼吸目に開いて 4 呼吸目に閉じる（低流量・等速。栓が回り、粒が迂回路を通って CO₂ が吸気側へ。シミュレーションの時刻で予約し、段を離れると記録ごと消す）。②「くわしく」に「回路のガスが足りないとき」の節（ベローズが上がらない・呼気相でフラッシュ、ピストン式とブロワ式はバッグがぺちゃんこ、リフレクタ式は気づきにくい）と吸収剤の節にバイパスの段落。ベローズと呼吸バッグの解説にも注意点を追記。1.7.5（11-07）：ほかのページの iframe に入れたとき、中身の高さを親へ `postMessage(['setHeight', px])` で知らせ、画面の高さから幅を決めるのをやめた（東大麻酔科のサイトへの埋め込み用）。1.7.6（11-07）：ブロワ式の吸気弁は、人工呼吸の呼気中も循環流で少し開き、粒が弁板の下をくぐって通る（吸気中はそれより大きく開く）。1.7.7（11-08）：英語版の中央配管とボンベの解説に、ガスの識別色は国によって違うこと（ISO と米国の例）を加えた |
-| 1.6 | 2026-11-05 | 4 つ目の方式「ブロワ（タービン）式」（Dräger Perseus 型）を追加（新鮮ガス 多め／低流量 × 人工呼吸／用手換気の 4 場面、全 17 場面）。ピストン・シリンダーの代わりにモーターで回るラジアルファンを吸気側の管に置き、新鮮ガス・デカップリング弁はなく、新鮮ガスはブロワの出口と吸気弁のあいだで加わる。呼吸バッグは人工呼吸中もリザーバー。ガス供給は電子制御のガスミキサー（ガスごとのモジュール）と可変バイパス式の気化器。ブロワとガスミキサーの解説、比較表の 5 列目、見どころのツアーに 4 段（22 段に）。Miller's Anesthesia 10e 第 20 章・Dräger 特許 US9399104B2・Perseus A500 の資料にもとづく。1.6.1：人工呼吸の呼気中にブロワがゆっくり回って保つ小さな循環流（約 0.6 L/分）を入れた。新鮮ガスはブロワを逆流せず、循環流に乗って吸気弁から Y ピースを回り、呼気側から呼吸バッグへ入る（吸気弁は呼気中も少し開く）。呼気がバッグに先に届くので、多めでも吸収剤が 20 数呼吸で使い切られる。1.6.2：見どころにブロワ式の段を 3 つ追加（吸収剤の減り方、気化器の違い、ブロワは吸気で速く・呼気でゆっくり回る。25 段） |
-| 1.5 | 2026-11-05 | スマートフォン対応。図を 2 本指で拡大、指でずらせるようにし、縦向きの狭い画面では「全体・ガス供給・呼吸回路」の表示範囲を切り替えられる（呼吸回路から始まる）。横向きの案内と「全画面」ボタンを追加し、横向きでは操作部を 1 段にまとめた。狭い画面では見どころのツアーが示す範囲へ寄る。1.5.1：狭い画面の見どころで、いまの範囲から次の範囲へ連続して寄り、穴と吹き出しが一緒に動くようにした（全体へ戻ってから寄り直さない。範囲の縦横比は示す細部に合わせる）。1.5.2：「全画面」ボタンは全画面にする関数があれば出し（iPhone の Safari で出ていなかった）、押しても全画面にならないブラウザでは隠す。1.5.3：2 本指で広げたあとの 1 本指のずらしが、iPhone の Safari でページのスクロールになっていたのを直した。1.5.4：上昇式ベローズの駆動ガス（O₂）の管の先端に、O₂ の識別色の帯を付けた。1.5.5：方式の名前を「ベローズ式（上昇式）」に改め、「くわしく」に人工呼吸器の分類（ベローズ式・ピストン式・ブロワ（タービン）式・ボリュームリフレクタ式、双回路と単回路）を加えた |
-| 1.4 | 2026-11-05 | 「見どころ」のツアーを追加。ふだんは気づかない細部を 9 つ、方式と場面を自動で切り替えて案内する。1.4.1：開いたときに新しい版があれば 1 回だけ自動で読み直す。1.4.2：見どころを方式ごとに切り替えて見比べる 18 段に（気化器の違いを追加）。1.4.3：ツアーをキーで操作（Esc で閉じる、← BS で戻る、→ Enter スペースで進む）。1.4.5：使い方のツアーに見どころの紹介を追加 |
-| 1.3 | 2026-11-04 | ボリュームリフレクタ式のガス供給を実機（Flow-i）の構成に合わせ、流量計と可変バイパス式の気化器の代わりに、電子制御のガスモジュール・注入式の気化器・制御部を描いた。人工呼吸の新鮮ガスは主に吸気中に流れる形に（1 呼吸の 2/3 を吸気中）。新鮮ガスが患者の取り込みより少なく、リフレクタガス（O₂）が回路へ入っていく「不足」の場面を追加（全 13 場面）。説明文の断定（上昇式ベローズの陰圧、APL 弁が開く条件、リフレクタの両端のガス）を直し、気化器では O₂・N₂O の両方が気化室とバイパスを通るようにした。1.3.1：配管からガスモジュールへの管の途切れと、供給路の粒の間隔の乱れを直し、全場面の 1 回換気量を 13 粒にそろえた。1.3.2：リフレクタ式の人工呼吸で、ガスモジュールより上流の粒を一定に流し、吸気中に多く通す流量の変化はモジュールの弁で作る形にした。1.3.4〜1.3.11：リフレクタガスがガスモジュールから流れ込むようにし、モジュールの内部を弁座のある L 字に、電磁コイルを鉄心の両側の巻線の断面（通電中は黒）に描き直した。押すためのガス（リフレクタガスと上昇式ベローズの駆動ガス）を灰の四角で示し、リフレクタガスのいる範囲の管腔を薄い灰で塗る（ポインターを重ねると名前が出る）。描かれていなかった部品の縁を直した。「不足」の場面は数呼吸で O₂ が肺胞に届く状態から始め、肺胞の中でも O₂ の粒を四角のまま見せる |
-| 1.2 | 2026-11-03〜04 | ボリュームリフレクタ式に用手換気の場面を追加（全 12 場面）。3 つの方式の図の幅と配置をそろえ、スマートフォンでは操作部を切り替えボタンにまとめた。余剰ガスの経路、呼吸バッグから出る粒の速さ、笑気の供給の表示などを修正。ボリュームリフレクタ式の新鮮ガスは、一定に流れ、呼気中は吸収装置を逆向きに通ってリフレクタへ入る形に改めた |
-| 1.1 | 2026-11-03 | ボリュームリフレクタ式（Getinge Flow-i 型）を追加（人工呼吸の 2 場面）。解説の文を読者向けに整理 |
-| 1.0 | 2026-11-02 | 公開。上昇式ベローズとピストン式の 8 場面、日本語版と英語版、部品の解説と使い方のツアー |
+| 1.10（リリース候補） | 2026-12-13 | 「同じ時刻で比較」と「観察課題」を追加。ブロワ式では吸気中の循環の切り替えと経路別の粒数表示に対応。 |
+| 1.9 | 2026-11-08 | 中国語（繁体字・台湾）版を追加。 |
+| 1.8 | 2026-11-08 | 中国語（簡体字）版を追加。 |
+| 1.7 | 2026-11-05 | 平林剛先生の提案で、換気中の吸収剤交換と回路のガス不足を「見どころ」に追加。 |
+| 1.6 | 2026-11-05 | ブロワ（タービン）式を追加し、4 方式・全 17 場面に拡充。 |
+| 1.5 | 2026-11-05 | スマートフォンでの図の拡大・移動と表示範囲の切り替えに対応。 |
+| 1.4 | 2026-11-05 | 方式や場面を自動で切り替えながら違いを解説する「見どころ」ツアーを追加。 |
+| 1.3 | 2026-11-04 | ボリュームリフレクタ式のガス供給の図を改め、新鮮ガスが不足する場面を追加。 |
+| 1.2 | 2026-11-03〜04 | ボリュームリフレクタ式に用手換気の場面を追加。 |
+| 1.1 | 2026-11-03 | ボリュームリフレクタ式の人工呼吸の場面を追加。 |
+| 1.0 | 2026-11-02 | 上昇式ベローズとピストン式の 8 場面を日本語と英語で公開。 |
 
-表は 2 桁目の版ごとにまとめています。細かな修正（3 桁目）は git のタグと履歴に残します。いまの版は `VERSION` の値で、ページの下にも出ます。
+現在の版は [VERSION](VERSION)、個別の修正は [変更履歴](https://github.com/anesthesia-sims/circleflow/commits/main/) で確認できます。
 
 ## ライセンス
 
@@ -233,7 +226,7 @@ Python scripts draw the figures (SVG) and the particle paths; JavaScript compute
 ./check.sh    # checks the particle motion in all 17 scenes (Node.js)
 ```
 
-To release a new version, update `VERSION`, rebuild, and tag the commit (`v1.2.10`). Add a line to the Changelog when the minor version changes. The Cloudflare Web Analytics token for counting page views is set in `build.sh` (run `CIRCLEFLOW_CF_TOKEN= ./build.sh` to build without it; if you publish a copy, use your own token or leave it empty).
+To release a new version, update `VERSION`, rebuild, and tag the commit (`v1.2.10`). In all four languages, summarize the main changes for users in one row per minor version. Update that row for release candidates and patches. The Cloudflare Web Analytics token for counting page views is set in `build.sh` (run `CIRCLEFLOW_CF_TOKEN= ./build.sh` to build without it; if you publish a copy, use your own token or leave it empty).
 
 For each scene, `check.sh` reports that no particle leaves its tube, that rewinding reproduces the same state, the tidal volume (particles entering the alveoli per breath), and the breath at which the absorbent is used up. The checks include tidal particle counts, absorbent replacement, APL motion and paths across languages. Run `node tests/browser.cjs` with Playwright, Chromium and WebKit for UI checks.
 
@@ -258,28 +251,21 @@ For each scene, `check.sh` reports that no particle leaves its tube, that rewind
 
 ## Changelog
 
-| Version | Date | Changes |
+| Version | Date | Highlights |
 |---|---|---|
-| 1.10.0-rc.8 | 2026-12-13 | Spread blower recirculation across expiration and compare particle counts with continuous flow over 15 breaths. |
-| 1.10.0-rc.7 | 2026-12-13 | Added optional inspiratory circulation and a particle counter for controlled blower ventilation. |
-| 1.10.0-rc.6 | 2026-12-13 | Corrected blower rotation during manual ventilation and added a comparison of excess gas outlet positions. |
-| 1.10.0-rc.5 | 2026-12-13 | Added a comparison of expiratory tube volume and bag mixing in the blower model. |
-| 1.10.0-rc.4 | 2026-12-13 | Added an interactive blower model resolution comparison under More. |
-| 1.10.0-rc.3 | 2026-12-13 | In mechanical blower mode, tube capacities are independent of the drawing. Fractional flows carry over and 13 particles reach the alveoli per breath. |
-| 1.10.0-rc.2 | 2026-12-13 | Select the absorbent meter during mechanical ventilation with the blower to see orange particle counts by route. |
-| 1.10.0-rc.1 | 2026-12-13 | Corrected manual valve animation, descriptions, absorbent status and landscape tours. Added comparison, an exercise and topic navigation. |
-| 1.9 | 2026-11-08 | Added a Traditional Chinese (Taiwan) version (`zh-tw/index.html`) with Taiwanese terminology for the figure labels, controls, part explanations, scene narration and tours. The figures keep the Japanese color codes; the cylinder explanation gives Taiwan's medical cylinder colors. The Japanese page points Traditional Chinese browsers (Taiwan, Hong Kong, etc.) to this version. On narrow screens the header spacing is tightened for the three language links. 1.9.1 (Nov 8): the Traditional Chinese version names N₂O 一氧化二氮 throughout; structured data (JSON-LD) for search engines. 1.9.2 (Nov 8): when the header row does not fit (for example when embedded about 800 px wide), it now shortens the subtitle, then the language links, then the button labels, instead of cutting off Learn more and Full screen at the right |
-| 1.8 | 2026-11-08 | Added a Simplified Chinese version (`zh/index.html`): figure labels, controls, part explanations, scene narration and tours. The figures keep the Japanese color codes; the pipeline and cylinder explanations give the Chinese colors (pipelines GB 50751, cylinders GB/T 7144). The Japanese page points Chinese-language browsers to the Chinese version. 1.8.1 (Nov 8): the published pages count page views with Cloudflare Web Analytics (no cookies; noted at the bottom of the page). 1.8.2 (Nov 8): a search description and link previews for social media (a preview image for each language); a sitemap and citation metadata (`CITATION.cff`). 1.8.3 (Nov 8): metadata for archiving on Zenodo (`.zenodo.json`) and a search engine verification tag |
-| 1.7 | 2026-11-05 | Two additions suggested by Dr. Go Hirabayashi. (1) The absorber bypass on the bellows figure: a channel around the absorber found on some machines, drawn with its valve and opened or closed with the Bypass button; while open, particles skip the absorbent and CO₂ returns to the patient, with a red warning chip, and rewinding reproduces the same timing. 1.7.1: the button and the Highlights step were dropped; the bypass is drawn closed and explained only (25 steps). 1.7.2: the auxiliary air valve (vacuum relief) was added to the blower figure, the short-of-gas section now says both piston and blower open it, and the text notes that machines of all four types can change the absorbent during ventilation (bypass on GE, Mindray and Flow-i; the CLIC adapter on Dräger). 1.7.3: the Highlights tour was rebuilt into 32 steps, opening with how each of the four types delivers gas, adding a step on changing the absorbent without stopping ventilation, and closing with what happens on each type when the circuit runs short of gas (including the auxiliary air valve on the piston and blower types); the blower overlap in the vaporizer steps was tidied. 1.7.4: in the Highlights step on changing the absorbent, the bypass valve now opens on the second breath and closes on the fourth (low flow, normal speed); the plug turns, particles take the bypass and CO₂ reaches the inspiratory side. The timing is booked in simulation time and erased when the step is left. (2) A Learn more section on what happens when the circuit runs short of gas (the bellows fails to rise and the circuit is refilled with the flush during expiration; on the piston and blower types the bag goes flat; the reflector type is easy to miss) and a paragraph on the bypass in the absorbent section, plus the cautions in the bellows and reservoir bag explanations. 1.7.5 (Nov 7): when embedded in an iframe, the page reports its content height to the parent with `postMessage(['setHeight', px])` and no longer sizes its width from the window height (for embedding in the University of Tokyo anesthesiology site). 1.7.6 (Nov 7): on the blower type, the inspiratory valve stays slightly open during expiration in mechanical ventilation because of the circulating flow, and particles pass under the disc (it opens wider during inspiration). 1.7.7 (Nov 8): the English explanations of the pipeline and cylinders now note that gas color codes differ by country, with the ISO and US colors |
-| 1.6 | 2026-11-05 | A fourth ventilator type, the blower (turbine) type modeled on the Dräger Perseus (High / Low flow × Ventilator / Manual, 4 scenes; 17 scenes in all). A motor-driven radial fan in the inspiratory line replaces the piston and cylinder; there is no fresh gas decoupling valve, and fresh gas joins between the blower outlet and the inspiratory valve. The reservoir bag stays in the circuit during ventilation. The gas supply is an electronically controlled gas mixer (one module per gas) with a variable-bypass vaporizer. Explanations for the blower and the gas mixer, a fifth column in the comparison table, and four more Highlights steps (22). Based on Miller's Anesthesia 10e ch. 20, Dräger patent US9399104B2 and Perseus A500 documentation. 1.6.1: during expiration on the ventilator the blower keeps turning slowly and maintains a small circle flow (about 0.6 L/min); fresh gas no longer flows back through the blower but rides this flow through the inspiratory valve (slightly open during expiration) and round the Y-piece into the reservoir bag. Because exhaled gas reaches the bag first, the absorbent is now used up in a little over 20 breaths even at high flow. 1.6.2: three more Highlights steps for the blower (absorbent use, vaporizers, and the blower turning fast on inspiration and slowly on expiration; 25 steps) |
-| 1.5 | 2026-11-05 | Phone support: pinch to zoom and drag to move the figure; on narrow portrait screens the view can be switched between All, Gas supply and Circuit (starting with the circuit). A hint to turn the phone sideways and a Full screen button; in landscape the controls fold into one row. On narrow screens the Highlights tour zooms to each detail. 1.5.1: on narrow screens the Highlights tour now zooms continuously from one detail to the next, with the spotlight and the bubble moving together (no jump back to the whole figure; the view's aspect follows each detail). 1.5.2: the Full screen button is shown whenever the browser has a fullscreen function (it was missing on iPhone Safari) and hides itself in browsers where pressing it has no effect. 1.5.3: after pinching, a one-finger drag scrolled the page instead of moving the figure on iPhone Safari; fixed. 1.5.4: the drive gas (O₂) inlet of the ascending bellows now ends in a band in the O₂ pipeline color. 1.5.5: the type is now named Bellows (ascending), and Learn more opens with the classification of anesthesia ventilators (bellows, piston, blower/turbine, volume reflector; double and single circuit) |
-| 1.4 | 2026-11-05 | Highlights tour: nine easy-to-miss details of the circuit, with the type and scene switched automatically for each. 1.4.1: the page reloads itself once when a newer version has been published. 1.4.2: the highlights tour now compares the types step by step (18 steps, including the vaporizers). 1.4.3: keyboard control of the tours (Esc close, ← Backspace back, → Enter Space next). 1.4.5: the How-to-use tour now introduces the Highlights tour |
-| 1.3 | 2026-11-04 | The gas supply of the volume reflector figure now follows the real machine (Flow-i): electronically controlled gas modules, injection vaporizers and a control unit replace the flowmeters and variable-bypass vaporizers. During mechanical ventilation the fresh gas is delivered mainly during inspiration (two thirds of each breath). New Too low scene, in which fresh gas is less than the patient's uptake and reflector gas (O₂) enters the circuit (13 scenes in all). Overstated explanations (negative pressure with the ascending bellows, when the APL valve opens, the gas at the two ends of the reflector) were corrected, and both O₂ and N₂O now pass through the vaporizing chamber and the bypass. 1.3.1: fixed the gap between the pipeline and the gas modules and the uneven spacing of supply particles, and brought the tidal volume of every scene to 13 particles. 1.3.2: on the reflector ventilator scenes the supply particles upstream of the gas modules now flow uniformly, and the inspiratory-weighted flow is made at the module valve. 1.3.4 to 1.3.11: reflector gas now flows in from the gas module, whose interior is redrawn as an L-shaped path with a valve seat and a solenoid coil shown in section on both sides of the plunger (dark while energized); gas that pushes (reflector gas and the bellows drive gas) is shown as gray squares, and the part of the reflector filled with reflector gas is shaded light gray (its name appears on hover); missing part outlines were restored. The Too low scene now starts a few breaths before O₂ reaches the alveoli, where it stays shown as a square |
-| 1.2 | 2026-11-03 to 04 | Manual ventilation scenes for the volume reflector type (12 scenes in all). The three figures now share the same width and layout, and on phones the controls fold into cycling buttons. Fixes to the scavenging path, the speed of particles leaving the reservoir bag, the display of the N₂O supply, and more. On the volume reflector type, fresh gas now flows constantly and, during expiration, passes backward through the absorber into the reflector |
-| 1.1 | 2026-11-03 | Volume reflector type (modeled on the Getinge Flow-i) with two ventilator scenes. Explanations rewritten for readers |
-| 1.0 | 2026-11-02 | First release: ascending bellows and piston types, 8 scenes, Japanese and English pages, part explanations and a guided tour |
+| 1.10 (RC) | 2026-12-13 | Added scene comparisons at the same time point, an exercise, and controls to toggle inspiratory circulation and view particle counts by route in blower mode. |
+| 1.9 | 2026-11-08 | Added Traditional Chinese (Taiwan). |
+| 1.8 | 2026-11-08 | Added Simplified Chinese. |
+| 1.7 | 2026-11-05 | At Dr. Go Hirabayashi’s suggestion, added absorbent changes during ventilation and gas shortages in the circuit to Highlights. |
+| 1.6 | 2026-11-05 | Added the blower (turbine) type, bringing the total to 17 scenes across four types. |
+| 1.5 | 2026-11-05 | Added pinch zoom, panning and a choice of views on phones. |
+| 1.4 | 2026-11-05 | Added the Highlights tour, which switches between scenes to compare ventilator types. |
+| 1.3 | 2026-11-04 | Revised the gas supply diagram for the volume reflector and added a scene with insufficient fresh gas. |
+| 1.2 | 2026-11-03 to 04 | Added manual ventilation scenes for the volume reflector. |
+| 1.1 | 2026-11-03 | Added mechanical ventilation scenes for the volume reflector. |
+| 1.0 | 2026-11-02 | Released eight scenes in Japanese and English for the ascending bellows and piston types. |
 
-The table lists minor versions; patch releases are recorded as git tags. The current version is the value in `VERSION`, shown at the bottom of the page.
+See the [current version](VERSION) and [commit history](https://github.com/anesthesia-sims/circleflow/commits/main/) for details.
 
 ## License
 
@@ -380,7 +366,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 ./check.sh    # 检查 17 个场景的粒子运动（Node.js）
 ```
 
-发布新版本时，修改 `VERSION` 后重新生成，并打上 git 标签（`v1.2.10` 的形式）。版本号第 2 位变化时，在“更新记录”中加一行。统计浏览量用的 Cloudflare Web Analytics 令牌写在 `build.sh` 中（用 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可生成不统计的版本；复制后公开时，请换成自己的令牌或留空）。
+发布新版本时，修改 `VERSION` 后重新生成，并打上 git 标签（`v1.2.10` 的形式）。四种语言的“更新记录”按次版本各用一行概括主要变化。候选版和修订版沿用同一行。统计浏览量用的 Cloudflare Web Analytics 令牌写在 `build.sh` 中（用 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可生成不统计的版本；复制后公开时，请换成自己的令牌或留空）。
 
 `check.sh` 对每个场景显示：粒子没有跑出管道、倒回后状态相同、潮气量（每次呼吸进入肺泡的粒子数）、吸收剂用尽前的呼吸次数。 另检查潮气量粒子数、吸收剂更换、APL 阀和四种语言的路径。可用 Playwright（Chromium、WebKit）运行 `node tests/browser.cjs` 检查界面。
 
@@ -405,28 +391,21 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 ## 更新记录
 
-| 版本 | 日期 | 内容 |
+| 版本 | 日期 | 主要变化 |
 |---|---|---|
-| 1.10.0-rc.8 | 2026-12-13 | 改进呼气时循环粒子的分配，新增15次呼吸的粒子数与连续流对比表。 |
-| 1.10.0-rc.7 | 2026-12-13 | 新增鼓风机式机械通气吸气循环选项和粒子计数。 |
-| 1.10.0-rc.6 | 2026-12-13 | 修正手动通气时鼓风机的转动显示，新增排气分支位置对比图。 |
-| 1.10.0-rc.5 | 2026-12-13 | 新增鼓风机式回路呼气管容积和储气囊混合方式的对比图。 |
-| 1.10.0-rc.4 | 2026-12-13 | 在详细说明中新增鼓风机式粒子细分的交互对比图。 |
-| 1.10.0-rc.3 | 2026-12-13 | 鼓风机式机械通气时，管路容量与图中长度分开设置，保留流量的小数余量，每次呼吸有 13 个粒子进入肺泡。 |
-| 1.10.0-rc.2 | 2026-12-13 | 鼓风机式机械通气时，点击吸收剂用量表可查看各路径的橙色粒子数。 |
-| 1.10.0-rc.1 | 2026-12-13 | 修正手动通气的阀门动画、说明、吸收剂显示和横屏导览。新增比较、观察练习和主题选择。 |
-| 1.9 | 2026-11-08 | 新增中文（繁体・台湾）版（`zh-tw/index.html`）：图中文字、画面、部件说明、场景说明和导览使用台湾用语。图的识别色保留日本的颜色，在气瓶说明中写明台湾医用气瓶的颜色。浏览器语言为繁体中文（台湾、香港等）时，日文版会介绍繁体中文版。窄屏时因语言链接增至 3 个而缩小了标题栏的间距。1.9.1（11-08）：繁体中文版中 N₂O 的名称统一为“一氧化二氮”，并加入供搜索引擎使用的结构化数据（JSON-LD）。1.9.2（11-08）：以约 800 px 宽嵌入其他网页等情况下，顶部一栏右端（“详细说明”“全屏”）会被截断；现在放不下时依次缩短副标题、语言链接和按钮文字 |
-| 1.8 | 2026-11-08 | 新增中文（简体）版（`zh/index.html`）：图中文字、画面、部件说明、场景说明和导览。图的识别色保留日本的颜色，在中心供气和气瓶的说明中写明中国的颜色（管道 GB 50751，气瓶 GB/T 7144）。浏览器语言为中文时，日文版会介绍中文版。1.8.1（11-08）：公开页面使用 Cloudflare Web Analytics 统计浏览量（不使用 cookie，在页面底部注明）。1.8.2（11-08）：加入搜索结果的说明和在社交媒体分享链接时的预览（每种语言一张预览图），新增站点地图和引用信息（`CITATION.cff`）。1.8.3（11-08）：新增用于在 Zenodo 存档的元数据（`.zenodo.json`）和搜索引擎的所有权验证标签 |
-| 1.7 | 2026-11-05 | 根据平林刚医生的建议新增两项。①吸收罐旁路（风箱式的图。把部分机型具有的绕行通路连同旋塞一起画出，用“旁路”按钮开闭。打开后粒子不经过吸收剂，CO₂ 回到患者，工作中用红色标签提示。倒回后也在相同时刻开闭）。1.7.1：根据作者的判断取消按钮和“看点”中的步骤，只在图中以关闭状态画出并加以说明（25 步）。1.7.2：在鼓风机式的图中补画外部空气进气阀（防负压），“回路气体不足时”改为活塞式和鼓风机式都会打开该阀。补充说明 4 种类型都有可在通气中更换吸收剂的机型（GE・Mindray・Flow-i 的旁路，Dräger 的 CLIC 适配器）。1.7.3：把“看点”重组为 32 步，开头加入“送气的机制”（4 种类型），吸收剂一节加入“不停止通气更换吸收剂”，最后加入“回路气体不足时”（4 种类型，包括活塞式和鼓风机式的外部空气进气阀），并整理蒸发器步骤中鼓风机式的重复。1.7.4：在“看点”的“不停止通气更换吸收剂”一步中，旁路阀在第 2 次呼吸打开、第 4 次呼吸关闭（低流量・等速。旋塞转动，粒子经绕行通路，CO₂ 到达吸气侧。按模拟时间预约，离开该步时连同记录一起清除）。②“详细说明”中加入“回路气体不足时”一节（风箱升不起来・呼气相快速充氧，活塞式和鼓风机式的储气囊瘪下，容量反射器式不易察觉），吸收剂一节加入旁路的段落。风箱和储气囊的说明中也补充了注意点。1.7.5（11-07）：嵌入其他页面的 iframe 时，用 `postMessage(['setHeight', px])` 把内容高度通知父页面，不再根据画面高度决定宽度（用于嵌入东京大学麻醉科的网站）。1.7.6（11-07）：鼓风机式的吸气阀在机械通气的呼气期间也因循环气流而稍微开启，粒子从阀片下方穿过（吸气期间开得更大）。1.7.7（11-08）：英文版的中心供气和气瓶说明中加入气体识别色因国家而异（ISO 和美国的例子） |
-| 1.6 | 2026-11-05 | 新增第 4 种类型“鼓风机（涡轮）式”（Dräger Perseus 型）（新鲜气体 高流量／低流量 × 机械通气／手动通气 的 4 个场景，共 17 个场景）。在吸气侧管路中放置电机驱动的径向风扇代替活塞和气缸，没有新鲜气体隔离阀，新鲜气体在鼓风机出口与吸气阀之间加入。储气囊在机械通气期间也作为储气部分。供气为电子控制的气体混合器（每种气体一个模块）和可变旁路式蒸发器。新增鼓风机和气体混合器的说明、比较表的第 5 列，“看点”导览中增加 4 步（共 22 步）。依据 Miller's Anesthesia 第 10 版第 20 章、Dräger 专利 US9399104B2 和 Perseus A500 的资料。1.6.1：加入机械通气呼气期间鼓风机缓慢旋转维持的小循环气流（约 0.6 L/min）。新鲜气体不经鼓风机逆流，而是随循环气流经吸气阀绕过 Y 形接头，从呼气侧进入储气囊（吸气阀在呼气期间也稍微开启）。呼出气先到达储气囊，因此高流量时吸收剂也会在二十多次呼吸内用尽。1.6.2：“看点”中增加鼓风机式的 3 步（吸收剂的消耗方式、蒸发器的区别、鼓风机吸气时转得快・呼气时转得慢；共 25 步） |
-| 1.5 | 2026-11-05 | 支持智能手机。可用两指放大、单指拖动图，竖屏窄屏可切换“全图・供气・呼吸回路”的显示范围（从呼吸回路开始）。新增横屏提示和“全屏”按钮，横屏时把操作区合并为一行。窄屏时“看点”导览会移到所示的范围。1.5.1：窄屏的“看点”中，从当前范围连续移到下一范围，高亮框和对话框一起移动（不再先回到全图再放大；范围的宽高比与所示细节相符）。1.5.2：只要有全屏函数就显示“全屏”按钮（iPhone 的 Safari 中原先不显示），按下后不能全屏的浏览器则隐藏该按钮。1.5.3：修正 iPhone 的 Safari 中两指放大后单指拖动变成页面滚动的问题。1.5.4：在风箱式（上升式）驱动气体（O₂）管路的末端加上 O₂ 识别色色带。1.5.5：类型名称改为“风箱式（上升式）”，“详细说明”中加入呼吸机的分类（风箱式・活塞式・鼓风机（涡轮）式・容量反射器式，双回路与单回路） |
-| 1.4 | 2026-11-05 | 新增“看点”导览。自动切换类型和场景，介绍 9 个平时不易注意的细节。1.4.1：打开时如有新版本，自动重新加载一次。1.4.2：把“看点”改为按类型切换比较的 18 步（新增蒸发器的区别）。1.4.3：导览可用按键操作（Esc 关闭，← BS 后退，→ Enter 空格 前进）。1.4.5：在“使用说明”导览中加入对“看点”的介绍 |
-| 1.3 | 2026-11-04 | 容量反射器式的供气按实机（Flow-i）的构成，用电子控制的气体模块、注射式蒸发器和控制单元代替流量计和可变旁路式蒸发器。机械通气的新鲜气体改为主要在吸气期间流入（一次呼吸的 2/3 在吸气期间）。新增新鲜气体少于患者摄取量、反射器气体（O₂）进入回路的“不足”场景（共 13 个场景）。修正说明中过于绝对的表述（上升式风箱的负压、APL 阀开启的条件、反射器两端的气体），蒸发器中 O₂ 和 N₂O 都会经过蒸发室和旁路。1.3.1：修正从管道到气体模块的管路中断和供气路径上粒子间距的紊乱，所有场景的潮气量统一为 13 个粒子。1.3.2：容量反射器式的机械通气中，气体模块上游的粒子匀速流动，吸气期间流量增大的变化由模块的阀产生。1.3.4〜1.3.11：反射器气体改为从气体模块流入，把模块内部重画为带阀座的 L 形，把电磁线圈重画为铁芯两侧绕组的断面（通电时为黑色）。用灰色方块表示推动用的气体（反射器气体和上升式风箱的驱动气体），把反射器气体所在范围的管腔涂成浅灰色（指针悬停时显示名称）。修正未画出的部件边缘。“不足”场景从 O₂ 几次呼吸后就到达肺泡的状态开始，在肺泡中 O₂ 粒子也保持方块显示 |
-| 1.2 | 2026-11-03〜04 | 容量反射器式新增手动通气场景（共 12 个场景）。统一 3 种类型图的宽度和布局，智能手机上把操作区合并为切换按钮。修正多余气体的路径、从储气囊流出的粒子速度、氧化亚氮供气的显示等。容量反射器式的新鲜气体改为匀速流入，呼气期间逆向经过吸收罐进入反射器 |
-| 1.1 | 2026-11-03 | 新增容量反射器式（Getinge Flow-i 型）（机械通气的 2 个场景）。把说明文字整理为面向读者的表述 |
-| 1.0 | 2026-11-02 | 公开。上升式风箱和活塞式的 8 个场景，日文版和英文版，部件说明和使用说明导览 |
+| 1.10（候选版） | 2026-12-13 | 新增“在同一时刻比较”和“观察练习”。鼓风机式可切换吸气时的循环，并按路径查看粒子数。 |
+| 1.9 | 2026-11-08 | 新增中文（繁体・台湾）版。 |
+| 1.8 | 2026-11-08 | 新增中文（简体）版。 |
+| 1.7 | 2026-11-05 | 根据平林刚医生的建议，在“看点”中加入通气期间更换吸收剂和回路气体不足的说明。 |
+| 1.6 | 2026-11-05 | 新增鼓风机（涡轮）式，共 4 种类型、17 个场景。 |
+| 1.5 | 2026-11-05 | 支持在智能手机上缩放、拖动示意图和切换显示范围。 |
+| 1.4 | 2026-11-05 | 新增“看点”导览，自动切换类型和场景，展示各类型的差异。 |
+| 1.3 | 2026-11-04 | 更新容量反射器式的供气图，新增新鲜气体不足的场景。 |
+| 1.2 | 2026-11-03〜04 | 新增容量反射器式的手动通气场景。 |
+| 1.1 | 2026-11-03 | 新增容量反射器式的机械通气场景。 |
+| 1.0 | 2026-11-02 | 发布日文版和英文版，包含上升式风箱和活塞式的 8 个场景。 |
 
-表格按版本号的第 2 位汇总。细小的修正（第 3 位）记录在 git 的标签和历史中。当前版本为 `VERSION` 的值，也显示在页面底部。
+当前版本见 [VERSION](VERSION)，具体修改见[提交历史](https://github.com/anesthesia-sims/circleflow/commits/main/)。
 
 ## 许可
 
@@ -527,7 +506,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 ./check.sh    # 檢查 17 個情境的粒子運動（Node.js）
 ```
 
-發布新版本時，修改 `VERSION` 後重新產生，並加上 git 標籤（`v1.2.10` 的形式）。版本號第 2 位變動時，在「更新紀錄」中加一列。統計瀏覽量用的 Cloudflare Web Analytics 權杖寫在 `build.sh` 中（以 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可產生不統計的版本；複製後公開時，請換成自己的權杖或留空）。
+發布新版本時，修改 `VERSION` 後重新產生，並加上 git 標籤（`v1.2.10` 的形式）。四種語言的「更新紀錄」按次版本各用一列概述主要變更。候選版與修訂版沿用同一列。統計瀏覽量用的 Cloudflare Web Analytics 權杖寫在 `build.sh` 中（以 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可產生不統計的版本；複製後公開時，請換成自己的權杖或留空）。
 
 `check.sh` 會對每個情境顯示：粒子沒有跑出管路、倒轉後狀態相同、潮氣容積（每次呼吸進入肺泡的粒子數）、吸收劑耗盡前的呼吸次數。 另檢查潮氣容積粒子數、吸收劑更換、APL 閥與四種語言的路徑。可用 Playwright（Chromium、WebKit）執行 `node tests/browser.cjs` 檢查介面。
 
@@ -552,28 +531,21 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 ## 更新紀錄
 
-| 版本 | 日期 | 內容 |
+| 版本 | 日期 | 主要變更 |
 |---|---|---|
-| 1.10.0-rc.8 | 2026-12-13 | 改進吐氣時循環粒子的分配，新增15次呼吸的粒子數與連續流比較表。 |
-| 1.10.0-rc.7 | 2026-12-13 | 新增鼓風機式機械通氣吸氣循環選項和粒子計數。 |
-| 1.10.0-rc.6 | 2026-12-13 | 修正手動通氣時鼓風機的轉動顯示，新增排氣分支位置比較圖。 |
-| 1.10.0-rc.5 | 2026-12-13 | 新增鼓風機式迴路呼氣管容積和呼吸袋混合方式的比較圖。 |
-| 1.10.0-rc.4 | 2026-12-13 | 在詳細說明中新增鼓風機式粒子細分的互動比較圖。 |
-| 1.10.0-rc.3 | 2026-12-13 | 鼓風機式機械通氣時，管路容量與圖中長度分開設定，保留流量的小數餘量，每次呼吸有 13 個粒子進入肺泡。 |
-| 1.10.0-rc.2 | 2026-12-13 | 鼓風機式機械通氣時，點選吸收劑用量表可查看各路徑的橙色粒子數。 |
-| 1.10.0-rc.1 | 2026-12-13 | 修正手動通氣的閥門動畫、說明、吸收劑顯示和橫向導覽。新增比較、觀察練習與主題選擇。 |
-| 1.9 | 2026-11-08 | 新增中文（繁體・臺灣）版（`zh-tw/index.html`）：圖中文字、畫面、部件說明、情境說明與導覽使用臺灣用語。圖的識別色保留日本的顏色，在鋼瓶說明中寫明臺灣醫用鋼瓶的顏色。瀏覽器語言為繁體中文（臺灣、香港等）時，日文版會介紹繁體中文版。窄螢幕時因語言連結增為 3 個而縮小了標題列的間距。1.9.1（11-08）：繁體中文版中 N₂O 的名稱統一為「一氧化二氮」，並加入供搜尋引擎使用的結構化資料（JSON-LD）。1.9.2（11-08）：以約 800 px 寬嵌入其他網頁等情況下，頂端一列右端（「詳細說明」「全螢幕」）會被截斷；現在放不下時依序縮短副標題、語言連結與按鈕文字 |
-| 1.8 | 2026-11-08 | 新增中文（簡體）版（`zh/index.html`）：圖中文字、畫面、部件說明、情境說明與導覽。圖的識別色保留日本的顏色，在中央管路與鋼瓶的說明中寫明中國大陸的顏色（管路 GB 50751，鋼瓶 GB/T 7144）。瀏覽器語言為中文時，日文版會介紹中文版。1.8.1（11-08）：公開頁面使用 Cloudflare Web Analytics 統計瀏覽量（不使用 cookie，在頁面底部註明）。1.8.2（11-08）：加入搜尋結果的說明與在社群媒體分享連結時的預覽（每種語言一張預覽圖），新增網站地圖與引用資訊（`CITATION.cff`）。1.8.3（11-08）：新增用於在 Zenodo 典藏的中繼資料（`.zenodo.json`）與搜尋引擎的擁有權驗證標籤 |
-| 1.7 | 2026-11-05 | 依平林剛醫師的建議新增兩項。①吸收罐旁路（風箱式的圖。把部分機型具有的繞行通路連同閥栓一起畫出，以「旁路」按鈕開關。開啟後粒子不經過吸收劑，CO₂ 回到病人，作用中以紅色標籤提示。倒轉後也在相同時刻開關）。1.7.1：依作者的判斷取消按鈕與「重點」中的步驟，只在圖中以關閉狀態畫出並加以說明（25 步）。1.7.2：在鼓風機式的圖中補畫外氣進氣閥（防負壓），「迴路氣體不足時」改為活塞式與鼓風機式都會開啟該閥。補充說明 4 種類型都有可在通氣中更換吸收劑的機型（GE・Mindray・Flow-i 的旁路，Dräger 的 CLIC 轉接器）。1.7.3：把「重點」重組為 32 步，開頭加入「送氣的機制」（4 種類型），吸收劑一節加入「不中斷通氣更換吸收劑」，最後加入「迴路氣體不足時」（4 種類型，包括活塞式與鼓風機式的外氣進氣閥），並整理揮發器步驟中鼓風機式的重複。1.7.4：在「重點」的「不中斷通氣更換吸收劑」一步中，旁路閥在第 2 次呼吸開啟、第 4 次呼吸關閉（低流量・等速。閥栓轉動，粒子經繞行通路，CO₂ 到達吸氣側。依模擬時間預約，離開該步時連同紀錄一併清除）。②「詳細說明」中加入「迴路氣體不足時」一節（風箱升不上來・吐氣相快速充氧，活塞式與鼓風機式的呼吸袋癟下，容積反射器式不易察覺），吸收劑一節加入旁路的段落。風箱與呼吸袋的說明中也補充了注意事項。1.7.5（11-07）：嵌入其他頁面的 iframe 時，以 `postMessage(['setHeight', px])` 把內容高度通知父頁面，不再依畫面高度決定寬度（用於嵌入東京大學麻醉科的網站）。1.7.6（11-07）：鼓風機式的吸氣閥在機械通氣的吐氣期間也因循環氣流而稍微開啟，粒子從閥片下方穿過（吸氣期間開得更大）。1.7.7（11-08）：英文版的中央管路與鋼瓶說明中加入氣體識別色因國家而異（ISO 與美國的例子） |
-| 1.6 | 2026-11-05 | 新增第 4 種類型「鼓風機（渦輪）式」（Dräger Perseus 型）（新鮮氣體 高流量／低流量 × 機械通氣／手動通氣 的 4 個情境，共 17 個情境）。在吸氣側管路中放置馬達驅動的徑向風扇以取代活塞與汽缸，沒有新鮮氣體隔離閥，新鮮氣體在鼓風機出口與吸氣閥之間加入。呼吸袋在機械通氣期間也作為儲氣部分。供氣為電子控制的氣體混合器（每種氣體一個模組）與可變旁路式揮發器。新增鼓風機與氣體混合器的說明、比較表的第 5 欄，「重點」導覽中增加 4 步（共 22 步）。依據 Miller's Anesthesia 第 10 版第 20 章、Dräger 專利 US9399104B2 與 Perseus A500 的資料。1.6.1：加入機械通氣吐氣期間鼓風機緩慢旋轉所維持的小循環氣流（約 0.6 L/min）。新鮮氣體不經鼓風機逆流，而是隨循環氣流經吸氣閥繞過 Y 型接頭，從吐氣側進入呼吸袋（吸氣閥在吐氣期間也稍微開啟）。吐氣先到達呼吸袋，因此高流量時吸收劑也會在二十多次呼吸內耗盡。1.6.2：「重點」中增加鼓風機式的 3 步（吸收劑的消耗方式、揮發器的差異、鼓風機吸氣時轉得快・吐氣時轉得慢；共 25 步） |
-| 1.5 | 2026-11-05 | 支援智慧型手機。可用兩指放大、單指拖曳圖，直向窄螢幕可切換「全圖・供氣・呼吸迴路」的顯示範圍（從呼吸迴路開始）。新增橫向提示與「全螢幕」按鈕，橫向時把操作區合併為一列。窄螢幕時「重點」導覽會移到所示的範圍。1.5.1：窄螢幕的「重點」中，從目前範圍連續移到下一範圍，醒目框與對話框一起移動（不再先回到全圖再放大；範圍的長寬比與所示細節相符）。1.5.2：只要有全螢幕函式就顯示「全螢幕」按鈕（iPhone 的 Safari 中原先不顯示），按下後若瀏覽器無法全螢幕則隱藏該按鈕。1.5.3：修正 iPhone 的 Safari 中兩指放大後單指拖曳變成頁面捲動的問題。1.5.4：在風箱式（上升式）驅動氣體（O₂）管路的末端加上 O₂ 識別色色帶。1.5.5：類型名稱改為「風箱式（上升式）」，「詳細說明」中加入呼吸器的分類（風箱式・活塞式・鼓風機（渦輪）式・容積反射器式，雙迴路與單迴路） |
-| 1.4 | 2026-11-05 | 新增「重點」導覽。自動切換類型與情境，介紹 9 個平時不易注意的細節。1.4.1：開啟時如有新版本，自動重新載入一次。1.4.2：把「重點」改為依類型切換比較的 18 步（新增揮發器的差異）。1.4.3：導覽可用按鍵操作（Esc 關閉，← BS 後退，→ Enter 空白鍵 前進）。1.4.5：在「使用說明」導覽中加入對「重點」的介紹 |
-| 1.3 | 2026-11-04 | 容積反射器式的供氣依實機（Flow-i）的構成，以電子控制的氣體模組、注射式揮發器與控制單元取代流量計與可變旁路式揮發器。機械通氣的新鮮氣體改為主要在吸氣期間流入（一次呼吸的 2/3 在吸氣期間）。新增新鮮氣體少於病人攝取量、反射器氣體（O₂）進入迴路的「不足」情境（共 13 個情境）。修正說明中過於絕對的敘述（上升式風箱的負壓、APL 閥開啟的條件、反射器兩端的氣體），揮發器中 O₂ 與 N₂O 都會經過揮發室與旁路。1.3.1：修正從管路到氣體模組的管線中斷與供氣路徑上粒子間距的紊亂，所有情境的潮氣容積統一為 13 個粒子。1.3.2：容積反射器式的機械通氣中，氣體模組上游的粒子等速流動，吸氣期間流量增大的變化由模組的閥產生。1.3.4〜1.3.11：反射器氣體改為從氣體模組流入，把模組內部重畫為帶閥座的 L 形，把電磁線圈重畫為鐵芯兩側繞組的斷面（通電時為黑色）。以灰色方塊表示推動用的氣體（反射器氣體與上升式風箱的驅動氣體），把反射器氣體所在範圍的管腔塗成淺灰色（游標停留時顯示名稱）。修正未畫出的部件邊緣。「不足」情境從 O₂ 數次呼吸後就到達肺泡的狀態開始，在肺泡中 O₂ 粒子也維持方塊顯示 |
-| 1.2 | 2026-11-03〜04 | 容積反射器式新增手動通氣情境（共 12 個情境）。統一 3 種類型圖的寬度與版面，智慧型手機上把操作區合併為切換按鈕。修正多餘氣體的路徑、從呼吸袋流出的粒子速度、一氧化二氮供氣的顯示等。容積反射器式的新鮮氣體改為等速流入，吐氣期間逆向經過吸收罐進入反射器 |
-| 1.1 | 2026-11-03 | 新增容積反射器式（Getinge Flow-i 型）（機械通氣的 2 個情境）。把說明文字整理為面向讀者的敘述 |
-| 1.0 | 2026-11-02 | 公開。上升式風箱與活塞式的 8 個情境，日文版與英文版，部件說明與使用說明導覽 |
+| 1.10（候選版） | 2026-12-13 | 新增「在同一時刻比較」與「觀察練習」。鼓風機式可切換吸氣時的循環，並依路徑查看粒子數。 |
+| 1.9 | 2026-11-08 | 新增中文（繁體・臺灣）版。 |
+| 1.8 | 2026-11-08 | 新增中文（簡體）版。 |
+| 1.7 | 2026-11-05 | 依平林剛醫師的建議，在「重點」中加入通氣期間更換吸收劑與迴路氣體不足的說明。 |
+| 1.6 | 2026-11-05 | 新增鼓風機（渦輪）式，共 4 種類型、17 個情境。 |
+| 1.5 | 2026-11-05 | 支援在智慧型手機上縮放、拖曳示意圖與切換顯示範圍。 |
+| 1.4 | 2026-11-05 | 新增「重點」導覽，自動切換類型與情境，呈現各類型的差異。 |
+| 1.3 | 2026-11-04 | 更新容積反射器式的供氣圖，新增新鮮氣體不足的情境。 |
+| 1.2 | 2026-11-03〜04 | 新增容積反射器式的手動通氣情境。 |
+| 1.1 | 2026-11-03 | 新增容積反射器式的機械通氣情境。 |
+| 1.0 | 2026-11-02 | 發布日文版與英文版，包含上升式風箱與活塞式的 8 個情境。 |
 
-表格依版本號的第 2 位彙整。細小的修正（第 3 位）記錄在 git 的標籤與歷史中。目前版本為 `VERSION` 的值，也顯示在頁面底部。
+目前版本見 [VERSION](VERSION)，個別修正請見[提交紀錄](https://github.com/anesthesia-sims/circleflow/commits/main/)。
 
 ## 授權
 
