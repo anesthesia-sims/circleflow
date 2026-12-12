@@ -20,6 +20,10 @@ import re
 import sys
 
 from page_css import CSS
+import reference_panel
+import mixing_panel
+import outlet_panel
+import sampling_panel
 from page_lesson import lesson_js
 from page_html import BODY_MID, BODY_TOP
 from page_js import MAIN_JS
@@ -195,6 +199,14 @@ COUNT_NOTE = {"ja": "閲覧数を cookie を使わずに数えています（Clo
               "en": " Page views are counted without cookies (Cloudflare Web Analytics).",
               "zh": "本页面使用 Cloudflare Web Analytics 统计浏览量，不使用 cookie。",
               "tw": "本頁面使用 Cloudflare Web Analytics 統計瀏覽量，不使用 cookie。"}
+reference_html, reference_js = reference_panel.panel(LANG, SCENES)
+bag_html, bag_js = mixing_panel.panel(LANG, SCENES)
+out_html, out_js = outlet_panel.panel(LANG)
+reference_html = sampling_panel.panel(LANG) + out_html + bag_html + reference_html
+reference_js += bag_js + out_js
+assert BODY_MID.count('@@REFERENCE@@') == 1
+BODY_MID = BODY_MID.replace('@@REFERENCE@@', reference_html)
+CSS += reference_panel.CSS + mixing_panel.CSS + outlet_panel.CSS + sampling_panel.CSS
 BODY_MID = BODY_MID.replace("@@COUNTNOTE@@", COUNT_NOTE[LANG] if CF_TOKEN else "")
 assert "@@COUNTNOTE@@" not in BODY_TOP + BODY_MID
 html = """<!doctype html>
@@ -207,7 +219,7 @@ html = """<!doctype html>
 """ + COUNT + """<style>""" + CSS + FONT_CSS + """</style></head>""" + BODY_TOP + FIGS + BODY_MID + """
 <script>""" + GEOS + SIM_PRE + """</script>
 """ + "".join(f"<script>\n{_js}\n</script>\n" for _js in SIMS) + """<script>
-""" + TERMS + L_JS + lesson_js(LANG) + MAIN_JS + """
+""" + TERMS + L_JS + lesson_js(LANG) + reference_js + MAIN_JS + """
 </script>
 </body></html>"""
 VERSION = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "VERSION"), encoding="utf-8").read().strip()   # 版（ページの下に出す）

@@ -54,9 +54,29 @@ MAIN_JS = r"""
   const sameVB = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.5);
 
   // 粒：実行時シミュレーション。17 の場面はそれぞれ独立に動く（初めて表示するときに作る）
-  const sims = {}, layers = {};
+  const sims = {}, layers = {}, alternate = {};
+  const blowerScenes = TYPES.filter(k => window.SCENE_GEO[k].inspCircOption > 0);
+  let includeInsp = blowerScenes.includes(type) && q.get('insp') === '1';
+  const blowerGeo = k => {
+    const g = window.SCENE_GEO[k];
+    return includeInsp && g.inspCircOption ? {...g, inspCirc:g.inspCircOption} : g;
+  };
+  // 循環経路を通る粒が閉じた弁を横切らないよう、呼気弁・圧制御弁とばねを一緒に表示する。
+  // 開度は圧力制御の計算値ではない。呼気時の開いた図を吸気でも使う。
+  const syncCirc = () => {
+    for (const k of blowerScenes) {
+      for (const anim of figs[k].querySelectorAll('.cf-exp-path animateTransform')) {
+        const base = anim.dataset.base || (anim.dataset.base = anim.getAttribute('values'));
+        const frames = base.split(';');
+        anim.setAttribute('values', includeInsp ? frames.fill(frames[2]).join(';') : base);
+      }
+    }
+    $('circToggle').checked = includeInsp;
+    $('circReadout').hidden = !includeInsp;
+  };
+  syncCirc();
   for (const k of TYPES) layers[k] = figs[k].querySelector('g[id^="particles"]');
-  const getSim = k => (sims[k] = sims[k] || (family(k) === 'piston' ? new PistonSim(window.SCENE_GEO[k], 7) : family(k) === 'reflector' ? new ReflectorSim(window.SCENE_GEO[k], 7) : family(k) === 'blower' ? new BlowerSim(window.SCENE_GEO[k], 7) : new BellowsSim(window.SCENE_GEO[k], 7)));
+  const getSim = k => (sims[k] = sims[k] || (family(k) === 'piston' ? new PistonSim(window.SCENE_GEO[k], 7) : family(k) === 'reflector' ? new ReflectorSim(window.SCENE_GEO[k], 7) : family(k) === 'blower' ? new BlowerSim(blowerGeo(k), 7) : new BellowsSim(window.SCENE_GEO[k], 7)));
   let sim = null, layer = null;
   const valves = {};
   for (const k of TYPES.filter(k => k.endsWith('Man'))) {
@@ -180,7 +200,7 @@ MAIN_JS = r"""
   const openPhase = ph => {
     focus = { kind: 'phase', ph };
     cardTtl.innerHTML = `<span class="ph ${ph[3]}">${ph[0]}</span>${L.now}`;
-    cardTxt.textContent = ph[4]; cardNav.hidden = true;
+    cardTxt.textContent = sim.inspCirc && ph[3] === 'insp' ? LESSON.inspPhase : ph[4]; cardNav.hidden = true;
     card.inert = false; card.classList.add('show');
     tween(type, homeVB(type), null, 0);
   };
@@ -248,6 +268,7 @@ MAIN_JS = r"""
     $('shareBox').hidden = true;
     requestDraw();
     type = tp;
+    $('circRow').hidden = !blowerScenes.includes(tp);
     sim = getSim(tp); layer = layers[tp]; flow = tp.includes('Short') ? 'short' : tp.includes('Low') ? 'low' : 'high'; man = tp.endsWith('Man');
     for (const k of Object.keys(figs)) $('fig-' + k).hidden = k !== tp;
     tw = null; setVB(tp, homeVB(tp));
@@ -308,6 +329,8 @@ MAIN_JS = r"""
     if (tw) tw.step(now);
     figs[type].setCurrentTime(t);
     drawSim(t); updateTrack(); updateAbs(t);
+    if (sim.inspCirc && $('circCount').textContent !== String(sim.inspPassed))
+      $('circCount').textContent = sim.inspPassed;
     const c = ((t % CYC) + CYC) % CYC;
     if (focus?.kind === 'phase' && focus.ph !== phaseAt(c)) openPhase(phaseAt(c));
     tlCur.style.left = (c / CYC * 100).toFixed(2) + '%';
@@ -713,7 +736,14 @@ MAIN_JS = r"""
   document.addEventListener('keydown', e => {
     if (e.key === 'Tab' && (tour.isOpen || more.classList.contains('show'))) {
       const scope = tour.isOpen ? $('tour') : more;
-      const items = [...scope.querySelectorAll('button:not(:disabled),a[href],[tabindex="0"]')];
+      const items = [...scope.querySelectorAll('button:not(:disabled),a[href],summary,select:not(:disabled),input:not(:disabled),[tabindex="0"]')]
+        .filter(el=>el.getClientRects().length && !el.closest('details:not([open]) select, details:not([open]) input, details:not([open]) a'));
+      // WebKit の標準の Tab 移動では範囲スライダーを飛ばすことがある。
+      const at = items.indexOf(document.activeElement);
+      const next = items[at + (e.shiftKey ? -1 : 1)];
+      if (at >= 0 && next?.matches('input[type="range"]')) {
+        e.preventDefault(); next.focus(); return;
+      }
       const first = items[0], end = items[items.length - 1];
       if (!scope.contains(document.activeElement) || document.activeElement === (e.shiftKey ? first : end)) {
         e.preventDefault(); (e.shiftKey ? end : first).focus();
@@ -787,6 +817,19 @@ MAIN_JS = r"""
         sceneLink:'link', question:'question', hint:'hint', endExercise:'close', shareText:'share', closeShare:'close'})) {
     $(id).textContent = LESSON[key];
   }
+  $('circName').textContent = LESSON.inspName;
+  $('circLabel').textContent = LESSON.inspCount;
+  $('circHelp').textContent = LESSON.inspHelp;
+  $('circToggle').onchange = e => {
+    if (!blowerScenes.includes(type)) return;
+    setPlaying(false);
+    untrack();
+    includeInsp = e.target.checked;
+    // 流量別・設定別に交換履歴と巻き戻し用の状態を保持する。
+    for (const k of blowerScenes) [sims[k], alternate[k]] = [alternate[k], sims[k]];
+    syncCirc();
+    show(type);
+  };
   $('parts').onchange = e => {
     const id = e.target.value; e.target.value = '';
     if (id) { openTerm(id); stage.scrollIntoView({block:'nearest'}); }
@@ -821,6 +864,7 @@ MAIN_JS = r"""
     setPlaying(false);
     const url = new URL(location.href);
     url.search = new URLSearchParams({type, phase: String(Math.floor((t % CYC) * 1000) / 1000)});
+    if (sim.inspCirc) url.searchParams.set('insp','1');
     url.hash = '';
     $('shareURL').value = url.href; $('shareBox').hidden = false;
     $('shareURL').focus(); $('shareURL').select();

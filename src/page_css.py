@@ -114,6 +114,12 @@ CSS = r"""
   .abs .el { color:var(--sub); min-width:5.6em; }
   .lk { border:none; background:none; padding:0; cursor:pointer; color:inherit; text-decoration:underline dotted 1.6px; text-underline-offset:3px; }
   .abs #absSwap { font-size:13px; padding:3px 10px; border-radius:6px; cursor:pointer; border:1.5px solid var(--violet); background:#fff; color:var(--violet); }
+  #circRow {padding:7px 12px;font-size:13px;line-height:1.55}
+  #circRow label {display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:#174678;font-size:14px;min-height:32px;margin-right:12px}
+  #circRow #circToggle {width:18px;height:18px;margin:0;accent-color:#135ba8}
+  #circReadout:not([hidden]) {display:inline-block;max-width:100%}
+  #circReadout b {display:inline-block;min-width:2em;color:#11616b;font-size:16px}
+  #circHelp {color:#40526b}
   #lesson { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; border-top:1px solid var(--line); padding-top:10px; }
   #lesson :is(select,button), .lessonNote button { background:white; color:var(--blue); border:1px solid #a2bad9;
     border-radius:7px; font:inherit; font-size:13px; min-height:32px; padding:4px 9px; min-width:0; max-width:100%; cursor:pointer; }

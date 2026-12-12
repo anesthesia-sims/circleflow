@@ -16,7 +16,7 @@ import sys
 
 import palette
 import svg
-from parts import apl_plate
+from parts import apl_plate, VD_LIFT
 from geometry import cum, plen, qpts, unit
 from palette import *   # noqa: F401,F403  色と字体（K・B・METAL・GLASS など）
 from parts import (FM_W_BOT, FM_W_TOP, alveoli_path, breathing_bag, bronchus, check_valve, collar, hose, one_way_valve, port,
@@ -29,7 +29,7 @@ LUNG_TISSUE, EXP_C, EXP_ARROW, PIPE, CYL, WICK = (palette.by_mode(MODE)[k] for k
 W, H = 1340, 860           # ピストン式と同じ
 _FLAGS = set(sys.argv[4:])
 LOW_FLOW = "low" in _FLAGS
-MANUAL = "manual" in _FLAGS               # 用手換気の場面（ブロワは止まり、呼吸バッグを手で押して換気する）
+MANUAL = "manual" in _FLAGS               # 用手換気の場面（ブロワは低速で回り、呼吸バッグを手で押して換気する）
 LANG = "en" if "en" in _FLAGS else "zh" if "zh" in _FLAGS else "tw" if "tw" in _FLAGS else "ja"       # en：図の中の文字を英語にする（labels_en.py）
 svg.configure(LANG, "w")                    # w：英語の文字の表で、ピストン式（p）の調整を引き継ぐ
 FG_RATE = 0.5 if LOW_FLOW else 2.0     # 新鮮ガス（粒/秒）。ほかの方式と同じ値。ガスミキサーは一定に流す
@@ -39,7 +39,7 @@ NG_FULL = 18               # 呼吸バッグが満杯の粒。これを超える
 # 循環流（1.6.1、2026-11-05 著者の判断）：人工呼吸では呼気中もブロワがゆっくり回り、約 0.6 L/分の小さな流れを吸気弁から回路に一周させる
 # （Perseus A500 の製品トレーナー「0.6 LPM in expiration」。自発呼吸を楽にし、ガスを速く混ぜる）。新鮮ガスはブロワの下流で加わるので逆流せず、
 # この流れに乗って吸気弁から Y ピースへ進み、呼気と合流して呼気側から呼吸バッグへ入る。0.6 L/分 ＝ 10 mL/秒 ≒ 0.26 粒/秒（1 粒 ≒ 38 mL）。
-# 用手換気ではブロワが止まるので循環流はなく、新鮮ガスは止まったブロワと吸収装置を逆に通ってバッグへ
+# 用手換気ではブロワは低速回転。粒の計算では循環流を省き、新鮮ガスはブロワと吸収装置を逆に通ってバッグへ
 CIRC = 0.0 if MANUAL else 0.26
 # 呼気は受動的（上昇式ベローズの図と同じ）：時定数 TAU、T_EXH で吐き終える
 TAU = 1.2
@@ -77,7 +77,7 @@ V_BAG = (VT_P - FG_RATE * TI) / TI     # 吸気でブロワ（用手換気では
 
 def bag_inflow(t):
     """呼吸バッグへ入る量（粒/秒、満杯で逃がす前）。吸気ではブロワ（用手換気では手）が引いた分が出ていき、
-    呼気では呼気と、止まったブロワと吸収装置を逆に通った新鮮ガスが入る。人工呼吸も用手換気も同じ形"""
+    呼気では呼気と新鮮ガスが入る。人工呼吸も用手換気も同じ形"""
     ex = ex_rate(t - TI) if t >= TI else 0.0
     return -V_BAG if t < TI else ex + FG_RATE
 
@@ -99,7 +99,7 @@ BAG_KT = [round(k * 0.1, 1) for k in range(int(CYC / 0.1) + 1)]
 BAG_N = [_bag[min(len(_bag) - 1, int(round(t / 0.001)))][1] for t in BAG_KT]
 BAG_S = [0.75 + 0.42 * n / NG_FULL for n in BAG_N]        # 呼吸バッグの大きさ（満杯で 1.17 倍）
 ABS_CAP = 15.0             # 吸収剤 1 層の容量（上昇式ベローズの図と同じ）
-# 走査で決めた：用手換気（1.6.0）多め 12.93（12〜13）・低流量 12.97（12〜13）。人工呼吸（1.6.1、循環流あり）多め 13.07（12〜14）・低流量 12.80（12〜14）
+# 1.6.1 の供給位相を維持。人工呼吸は積算流量で移送し、用手換気は従来どおり。
 SUPPLY_PHASE = (0.6875 if LOW_FLOW else 0.25) if MANUAL else (0.25 if LOW_FLOW else 0.0625)
 
 
@@ -432,14 +432,18 @@ for (cx, cy), (ux, uy) in [(YI, _ui), (YE, _ue), (YP, (-1, 0))]:
 # くぐれる高さ（8 px）にし、吸気中はほかの弁より大きく（12 px）開くようにした。以前は呼気中 3 px で、粒が弁板を突き抜けて見え、
 # 閉じているように読めた。粒の通り道（valve_detour）の高さは変えない
 one_way_valve(IV_X, MAN_Y, 1, INSP_FILL, open_win=(0, TI), rest=0 if MANUAL else -IV_REST, lift=IV_LIFT)
+# 吸気循環を選んだときだけ、呼気弁と PEEP/Pmax 弁の通路を吸気中も示す。
+add('<g class="cf-exp-path">')
 one_way_valve(EV_X, EXP_Y, -1, EXP, open_win=(TI, CYC))
 # PEEP/Pmax 弁：吸気中は閉じてブロワの送るガスを患者へ向け、呼気中は呼気を呼吸バッグへ通しながら呼気終末の圧（PEEP）を保つ
 # 2026-11-02：ばねで弁板を押さえた一方向弁（ドーム弁）の断面に。呼気の圧がばねの力（設定値）を超えたときだけ開く
-one_way_valve(PV_X, EXP_Y, -1, EXP, open_win=(TI, CYC), spring=True)
+# 用手換気では圧制御を行わない通路として示す。呼気弁が吸気中の逆流を防ぐ。
+one_way_valve(PV_X, EXP_Y, -1, EXP, open_win=(TI, CYC), spring=not MANUAL, rest=-VD_LIFT if MANUAL else 0)
+add('</g>')
 text("PEEP/Pmax弁", PV_X, EXP_Y + 44, 15, "middle", 700, color="#333")
 # ブロワ（ラジアルファン。1.6.0）：吸気側の管の途中に置いた小さなファン。金属の筐体（断面は円）の中で、軸に付いた羽根（青＝動く部品）が
 # 高速で回って流れと圧を作る。ガスは左（吸収装置側）から入り、筐体の中を回って右（吸気弁側）へ出る。人工呼吸では吸気中に速く回り、
-# 呼気中はゆっくり回る（実機は呼気中も小さな循環流を作る。粒では示さない）。用手換気では止まり、ガスは受動的に通り抜ける（弁はない）
+# 呼気中はゆっくり回る。用手換気も低速回転で示す（Perseus A500 Product Trainer, Manual ventilation）。
 rect(BLX - 8, MAN_Y - 6, 16, 12, fill=METAL, rx=2)                                                  # 軸受けの台（管の上）
 add(f'<circle cx="{BLX}" cy="{MAN_Y}" r="{BL_R}" fill="{METAL}" stroke="{K}" stroke-width="2.2"/>')                  # 筐体
 add(f'<circle cx="{BLX}" cy="{MAN_Y}" r="{BL_R-6}" fill="#fff" stroke="{K}" stroke-width="1.2"/>')                   # 中（ガスの部屋）
@@ -447,9 +451,8 @@ for _sx in (BLX - BL_R - 1, BLX + BL_R - 6):                                    
     add(f'<rect x="{_sx}" y="{MAN_Y-3.5}" width="7" height="7" fill="#fff"/>')
 _BL_KEYS = (f"0 {BLX} {MAN_Y};{360*5} {BLX} {MAN_Y};{360*5+360*2} {BLX} {MAN_Y}", f"0;{TI/CYC:.4f};1")   # 吸気 5 回転、呼気 2 回転
 if MANUAL:
-    add('<g>')
-else:
-    add(f'<g><animateTransform attributeName="transform" type="rotate" values="{_BL_KEYS[0]}" keyTimes="{_BL_KEYS[1]}" calcMode="linear" dur="{CYC}s" repeatCount="indefinite"/>')
+    _BL_KEYS = (f"0 {BLX} {MAN_Y};360 {BLX} {MAN_Y}", "0;1")  # 教材上の速さ
+add(f'<g class="cf-blower-rotor"><animateTransform attributeName="transform" type="rotate" values="{_BL_KEYS[0]}" keyTimes="{_BL_KEYS[1]}" calcMode="linear" dur="{CYC}s" repeatCount="indefinite"/>')
 for _k in range(8):                                                                                  # 羽根（後ろ向きに曲がった 8 枚）
     _a = math.radians(45 * _k)
     _r0, _r1 = 7, BL_R - 9
@@ -474,9 +477,9 @@ text("外気取り込み弁", AX + 70, AV_Y - 2, 14, color="#333")
 text("（陰圧防止）", AX + 70, AV_Y + 16, 13, color="#333")
 text("ブロワ", BLX, MAN_Y + BL_R + 54, 16, "middle", 700)
 text("（ファン）", BLX, MAN_Y + BL_R + 72, 13, "middle", color="#333")
-if MANUAL:   # 用手換気で止まっていることの注記。操作ページでは隠して解説に回す（class="svgnote"。コマ撮りでは出す）
+if MANUAL:   # 用手換気の低速回転の注記。操作ページでは隠して解説に回す（class="svgnote"。コマ撮りでは出す）
     add('<g class="svgnote">')
-    text("（止まっている）", BLX + 44, MAN_Y + BL_R + 54, 13, color="#666")
+    text("（低速回転）", BLX + 44, MAN_Y + BL_R + 54, 13, color="#666")
     add('</g>')
 text("新鮮ガス", (720 + FGX) / 2, FG_TOP - 10, 13, "middle", color="#333")
 # 二酸化炭素吸収装置：下から入った呼気が吸収剤の層を上へ抜ける
@@ -511,9 +514,8 @@ pipe([(APX, SY), (APX, SY + 10)], inner=EXP, w=10)
 # 横の出口から余剰ガス排出装置へ出る。下のつまみを回すと、ねじでばねの受けが上下し、開く圧（設定圧）が変わる。
 # 用手換気では、バッグが満杯になると APL 弁から余るガスを逃がすので、開いた姿（弁板を下げた姿）で描き、
 # 粒は弁座と弁板のすき間から弁板のふちを回って出口へ出る（GEO の管 S）。
-# 人工呼吸中は APL バイパス弁（下）が開いていて、余るガスはそちらから出るので、APL 弁は閉じた姿（2026-11-02。
-# Miller 10e 図 20.44：Fabius では人工呼吸中は APL バイパス弁が開き、余ったガスは排気の逆止弁を通って
-# 余剰ガス排出装置へ出る。用手・自発呼吸ではバイパス弁が閉じ、APL 弁が働く。旧版は人工呼吸中も APL 弁が開く形だった）
+# 人工呼吸中は APL バイパス弁（下）が開いていて、余るガスはそちらから出るので、APL 弁は閉じた姿。
+# Perseus A500 Product Trainer でも人工呼吸は APL を迂回。分岐までの容量は教材上の仮定。
 rect(APX - 20, SY + 8, 40, 48, fill=METAL, rx=5)
 add(f'<rect x="{APX-3.5}" y="{SY+6.8}" width="7" height="{7.8}" fill="{EXP}"/>')            # 入口
 add(f'<rect x="{APX-16}" y="{SY+14}" width="32" height="32" fill="{EXP}"/>')               # 弁の部屋
@@ -552,7 +554,7 @@ if MANUAL:
     squeeze_mark(BG_P, SY, gate_win(0, TI))
 # 図の中の説明文。操作ページでは隠し、呼吸バッグの名前をクリックしたときの解説に回す（class="svgnote"。コマ撮りでは出す）
 add('<g class="svgnote">')
-for _k, _ln in enumerate(("用手換気ではブロワが止まり、", "呼吸バッグを手で押して", "患者へガスを送る") if MANUAL else
+for _k, _ln in enumerate(("ブロワは低速で回る。", "呼吸バッグを手で押して", "患者へガスを送る") if MANUAL else
                          ("人工呼吸中も呼吸バッグは", "リザーバーとして回路に残り、", "ふくらみ・しぼむ")):
     text(_ln, 1030, SY - 2 + 22 * _k, 15, color="#333")   # 2026-11-02：APL バイパス弁の名前と重ならないよう右へ
 add('</g>')
@@ -627,10 +629,12 @@ GEO = {
     "CYC": CYC, "TI": TI, "FG_RATE": FG_RATE, "VT_P": VT_P,
     "NG_FULL": NG_FULL, "LUNG_MIN": LUNG_MIN, "CIRC": CIRC,
     "SP": 40.0, "SUP_V": 88.0, "SCAV_V": 120.0,
-    # 新鮮ガスの粒が回路に届く時刻のずれ（到着の間隔に対する割合）。吸気中に届く新鮮ガスが吸気の流れに合流するため、ずれによって
-    # 1 回換気量の粒の数が呼吸ごとにゆらぐ。走査して平均が 13 に最も近く、切り替わりの瞬間に到着が重ならない値（1.6.0）
+    # 新鮮ガスの供給時刻のずれ（到着の間隔に対する割合）。人工呼吸では換気粒数はこの値に依存しない。
     "supplyPhase": SUPPLY_PHASE,
     "tubeSpacing": TUBE_SPACING,
+    # 人工呼吸の各管に置く粒数。従来の図の基準長 / 間隔を四捨五入して固定。
+    # 以後は図の座標や長さを変更しても容量が変わらない。実機の容積の測定値ではない。
+    **({} if MANUAL else {"inspCircOption": 2 * CIRC, "tubeCapacity": {"A": 9, "B": 4, "C": 12, "F": 13, "W": 3, "H": 5}}),
     "tubes": TUBES,
     "absD": [_cF[2], _cF[3]],
     "absorber": {
@@ -655,7 +659,7 @@ add('<g id="particles"></g>')
 add('<g class="svgcap">')
 CAP_Y = 830
 add(f'<rect x="12" y="{CAP_Y-28}" width="{W-24}" height="44" rx="8" fill="#f4f1fb" stroke="#cbbfe8"/>')
-_CAPS = ((((0, TI), "吸気", "呼吸バッグを手で押すと、ガスは吸収装置と止まったブロワを通り、新鮮ガスと合わさって吸気弁から患者へ", K),
+_CAPS = ((((0, TI), "吸気", "呼吸バッグを手で押すと、ガスは吸収装置とブロワを通り、新鮮ガスと合わさって吸気弁から患者へ", K),
           ((TI, CYC), "呼気", "呼気と新鮮ガスが呼吸バッグへ戻ってふくらませる。いっぱいになって圧が上がると APL 弁から余剰ガス排出装置へ", EXP_ARROW))
          if MANUAL else
          (((0, TI), "吸気", "ブロワが呼吸バッグのガスを吸収装置を通して引き、新鮮ガスと合わさって吸気弁から患者へ送る", K),

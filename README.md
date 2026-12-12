@@ -82,6 +82,16 @@
 
 `node tools/blower_audit.cjs` で初期設定の内訳を独立に検算し、`node tools/blower_audit.cjs --sweep` で各条件を乱数種 1〜12 で調べます。列の意味と実験条件は [ブロワ式の検証](docs/blower-audit.md) を参照してください。
 
+「くわしく」の「最初の15呼吸で比べる」で、ブロワ式の吸収装置側に進む粒数と連続流近似を比較できます。[分岐時刻の選び方と検証結果](docs/blower-sampling.md)を参照してください。
+
+ブロワ式の人工呼吸で「吸気中も循環」を選ぶと、Yピースから呼気側へ戻る流れを比較できます。例は `index.html?type=blower&phase=1.6&insp=1`。計算条件と注意点は[吸気中の循環の検証](docs/blower-inspiration.md)にまとめています。
+
+「くわしく」の「余剰ガスはどこで分かれる？」で、ブロワ式の排出分岐を動かして流量別に比較できます。[機種資料との照合と計算条件](docs/blower-outlet.md) を参照してください。
+
+「くわしく」の「ブロワ式で、呼気はどこへ向かう？」で、呼気側の管容量、バッグ内の混合方法、準備呼吸数を変えて比較できます。[呼気の行き先と計算条件](docs/blower-mixing.md) を参照してください。
+
+「くわしく」の末尾にある「ブロワ式で、粒を小さくすると何が変わる？」では、管内の移送と供給時刻の影響を比較できます。計算条件、結果の読み方、表の再生成方法は [粒の細分化と新鮮ガスの到達](docs/blower-resolution.md) を参照してください。
+
 | ファイル | 役割 |
 |---|---|
 | `src/figure_bellows.py`・`src/figure_piston.py`・`src/figure_reflector.py`・`src/figure_blower.py` | ベローズ式（上昇式）／ピストン式／ボリュームリフレクタ式／ブロワ（タービン）式の図（SVG）と粒の経路データを作る（`low`：低流量、`short`：不足（リフレクタ式のみ）、`manual`：用手換気、`en`：英語、`zh`：中国語（簡体字）、`tw`：中国語（繁体字・台湾）） |
@@ -105,6 +115,12 @@
 
 | 版 | 日付 | 内容 |
 |---|---|---|
+| 1.10.0-rc.8 | 2026-12-13 | ブロワ式の呼気中に循環へ分かれる粒の選び方を修正し、15呼吸の粒数と連続流近似を比較する表を追加。 |
+| 1.10.0-rc.7 | 2026-12-13 | ブロワ式の人工呼吸に吸気中の循環を比較する設定と通過数を追加。 |
+| 1.10.0-rc.6 | 2026-12-13 | ブロワ式の用手換気を低速回転の表示に修正し、余剰ガスの排出分岐を比較する図を追加。 |
+| 1.10.0-rc.5 | 2026-12-13 | ブロワ式で呼気側の管容量とバッグ内の混合方法を比較する図を追加。 |
+| 1.10.0-rc.4 | 2026-12-13 | 「くわしく」にブロワ式の粒の細分化を比較する図を追加。 |
+| 1.10.0-rc.3 | 2026-12-13 | ブロワ式の人工呼吸で管の容量を図の長さから独立させ、流量の端数を持ち越して 1 呼吸の換気量を 13 粒に統一。 |
 | 1.10.0-rc.2 | 2026-12-13 | ブロワ式の人工呼吸で吸収剤のメーターを押すと、吸収装置側へ入ったオレンジの粒を経路別に表示。 |
 | 1.10.0-rc.1 | 2026-12-13 | 用手換気の弁と解説、吸収剤の表示、横画面のツアーを修正。比較・観察課題とテーマ選択を追加。 |
 | 1.9 | 2026-11-08 | 中国語（繁体字・台湾）版を追加（`zh-tw/index.html`）。図の文字・画面・部品の解説・場面の説明・ツアーを台湾の用語で訳した。図の識別色は日本の色のままで、ボンベの解説に台湾の医療用ボンベの色を書いた。日本語版は、ブラウザの言語が繁体字（台湾・香港など）なら繁体字版を案内する。狭い画面の見出しは、言語リンクが 3 つになったぶん間隔を詰めた。1.9.1（11-08）：繁体字版の N₂O の名前を「一氧化二氮」にそろえ、検索エンジン向けの構造化データ（JSON-LD）を加えた。1.9.2（11-08）：ほかのページに幅 800 px ほどで埋め込んだときなどに上の帯の右端（「くわしく」「全画面」）が切れていたので、帯に入りきらないときは副題・言語の表記・ボタンの表記の順に短くする |
@@ -244,6 +260,12 @@ For each scene, `check.sh` reports that no particle leaves its tube, that rewind
 
 | Version | Date | Changes |
 |---|---|---|
+| 1.10.0-rc.8 | 2026-12-13 | Spread blower recirculation across expiration and compare particle counts with continuous flow over 15 breaths. |
+| 1.10.0-rc.7 | 2026-12-13 | Added optional inspiratory circulation and a particle counter for controlled blower ventilation. |
+| 1.10.0-rc.6 | 2026-12-13 | Corrected blower rotation during manual ventilation and added a comparison of excess gas outlet positions. |
+| 1.10.0-rc.5 | 2026-12-13 | Added a comparison of expiratory tube volume and bag mixing in the blower model. |
+| 1.10.0-rc.4 | 2026-12-13 | Added an interactive blower model resolution comparison under More. |
+| 1.10.0-rc.3 | 2026-12-13 | In mechanical blower mode, tube capacities are independent of the drawing. Fractional flows carry over and 13 particles reach the alveoli per breath. |
 | 1.10.0-rc.2 | 2026-12-13 | Select the absorbent meter during mechanical ventilation with the blower to see orange particle counts by route. |
 | 1.10.0-rc.1 | 2026-12-13 | Corrected manual valve animation, descriptions, absorbent status and landscape tours. Added comparison, an exercise and topic navigation. |
 | 1.9 | 2026-11-08 | Added a Traditional Chinese (Taiwan) version (`zh-tw/index.html`) with Taiwanese terminology for the figure labels, controls, part explanations, scene narration and tours. The figures keep the Japanese color codes; the cylinder explanation gives Taiwan's medical cylinder colors. The Japanese page points Traditional Chinese browsers (Taiwan, Hong Kong, etc.) to this version. On narrow screens the header spacing is tightened for the three language links. 1.9.1 (Nov 8): the Traditional Chinese version names N₂O 一氧化二氮 throughout; structured data (JSON-LD) for search engines. 1.9.2 (Nov 8): when the header row does not fit (for example when embedded about 800 px wide), it now shortens the subtitle, then the language links, then the button labels, instead of cutting off Learn more and Full screen at the right |
@@ -385,6 +407,12 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 | 版本 | 日期 | 内容 |
 |---|---|---|
+| 1.10.0-rc.8 | 2026-12-13 | 改进呼气时循环粒子的分配，新增15次呼吸的粒子数与连续流对比表。 |
+| 1.10.0-rc.7 | 2026-12-13 | 新增鼓风机式机械通气吸气循环选项和粒子计数。 |
+| 1.10.0-rc.6 | 2026-12-13 | 修正手动通气时鼓风机的转动显示，新增排气分支位置对比图。 |
+| 1.10.0-rc.5 | 2026-12-13 | 新增鼓风机式回路呼气管容积和储气囊混合方式的对比图。 |
+| 1.10.0-rc.4 | 2026-12-13 | 在详细说明中新增鼓风机式粒子细分的交互对比图。 |
+| 1.10.0-rc.3 | 2026-12-13 | 鼓风机式机械通气时，管路容量与图中长度分开设置，保留流量的小数余量，每次呼吸有 13 个粒子进入肺泡。 |
 | 1.10.0-rc.2 | 2026-12-13 | 鼓风机式机械通气时，点击吸收剂用量表可查看各路径的橙色粒子数。 |
 | 1.10.0-rc.1 | 2026-12-13 | 修正手动通气的阀门动画、说明、吸收剂显示和横屏导览。新增比较、观察练习和主题选择。 |
 | 1.9 | 2026-11-08 | 新增中文（繁体・台湾）版（`zh-tw/index.html`）：图中文字、画面、部件说明、场景说明和导览使用台湾用语。图的识别色保留日本的颜色，在气瓶说明中写明台湾医用气瓶的颜色。浏览器语言为繁体中文（台湾、香港等）时，日文版会介绍繁体中文版。窄屏时因语言链接增至 3 个而缩小了标题栏的间距。1.9.1（11-08）：繁体中文版中 N₂O 的名称统一为“一氧化二氮”，并加入供搜索引擎使用的结构化数据（JSON-LD）。1.9.2（11-08）：以约 800 px 宽嵌入其他网页等情况下，顶部一栏右端（“详细说明”“全屏”）会被截断；现在放不下时依次缩短副标题、语言链接和按钮文字 |
@@ -526,6 +554,12 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.10.0-rc.8 | 2026-12-13 | 改進吐氣時循環粒子的分配，新增15次呼吸的粒子數與連續流比較表。 |
+| 1.10.0-rc.7 | 2026-12-13 | 新增鼓風機式機械通氣吸氣循環選項和粒子計數。 |
+| 1.10.0-rc.6 | 2026-12-13 | 修正手動通氣時鼓風機的轉動顯示，新增排氣分支位置比較圖。 |
+| 1.10.0-rc.5 | 2026-12-13 | 新增鼓風機式迴路呼氣管容積和呼吸袋混合方式的比較圖。 |
+| 1.10.0-rc.4 | 2026-12-13 | 在詳細說明中新增鼓風機式粒子細分的互動比較圖。 |
+| 1.10.0-rc.3 | 2026-12-13 | 鼓風機式機械通氣時，管路容量與圖中長度分開設定，保留流量的小數餘量，每次呼吸有 13 個粒子進入肺泡。 |
 | 1.10.0-rc.2 | 2026-12-13 | 鼓風機式機械通氣時，點選吸收劑用量表可查看各路徑的橙色粒子數。 |
 | 1.10.0-rc.1 | 2026-12-13 | 修正手動通氣的閥門動畫、說明、吸收劑顯示和橫向導覽。新增比較、觀察練習與主題選擇。 |
 | 1.9 | 2026-11-08 | 新增中文（繁體・臺灣）版（`zh-tw/index.html`）：圖中文字、畫面、部件說明、情境說明與導覽使用臺灣用語。圖的識別色保留日本的顏色，在鋼瓶說明中寫明臺灣醫用鋼瓶的顏色。瀏覽器語言為繁體中文（臺灣、香港等）時，日文版會介紹繁體中文版。窄螢幕時因語言連結增為 3 個而縮小了標題列的間距。1.9.1（11-08）：繁體中文版中 N₂O 的名稱統一為「一氧化二氮」，並加入供搜尋引擎使用的結構化資料（JSON-LD）。1.9.2（11-08）：以約 800 px 寬嵌入其他網頁等情況下，頂端一列右端（「詳細說明」「全螢幕」）會被截斷；現在放不下時依序縮短副標題、語言連結與按鈕文字 |

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// CircleFlow 1.9.2 のモデル回帰検査。Node.js 標準ライブラリのみ。ファイルの変更・通信なし。
+// CircleFlow のモデル回帰検査。Node.js 標準ライブラリのみ。ファイルの変更・通信なし。
 // 使い方  ./build.sh を実行済みの信頼できるソースを指定して node tests/model.cjs
 // 対象リポジトリの JS を実行する。期待値は seed=7 の教材の基準値で、臨床上の規格ではない。
 'use strict';
@@ -17,7 +17,7 @@ const classes = {bellows: BellowsSim, piston: PistonSim, blower: BlowerSim, refl
 const baseline = {
   bellows: [13,null], bellowsLow: [13.20,23], bellowsMan: [13,null], bellowsLowMan: [13.20,23],
   piston: [13,36], pistonLow: [13,19], pistonMan: [13,null], pistonLowMan: [13,25],
-  blower: [13.07,23], blowerLow: [12.80,22], blowerMan: [12.93,null], blowerLowMan: [12.97,24],
+  blower: [13,22], blowerLow: [13,21], blowerMan: [12.93,null], blowerLowMan: [12.97,24],
   reflector: [13,null], reflectorLow: [12.90,23], reflectorMan: [13,null], reflectorLowMan: [12.97,23],
   reflectorShort: [12.70,33]
 };
@@ -119,9 +119,30 @@ test('履歴の上限と復元',()=>{
   s.seek(131.2);assert(s.snapshot()===previous);
   s.seek(600);assert(s.snapshot()===later);
 });
+test('表示の15呼吸集計と吸気循環の効果',()=>{
+  const [fields,...rows]=read('docs','sampling.csv').trim().split('\n').map(l=>l.split(','));
+  const data=rows.map(row=>Object.fromEntries(fields.map((k,i)=>[k,i?Number(row[i]):row[i]])));
+  for(const scene of ['blower','blowerLow']){
+    const base=data.filter(r=>r.scene===scene && r.C===12 && r.H===5);
+    for(let seed=1;seed<=12;seed++){
+      const [off,on]=[0,1].map(v=>base.find(r=>r.insp===v && r.seed===seed));
+      assert(on.load>off.load && on.ref>off.ref,'循環の有無で増減が逆転');
+      for(const r of [off,on]){
+        assert.equal(r.load,r.bag+r.turn+r.direct);
+        assert.equal(r.lung,195);
+        if(seed===7){
+          const g=JSON.parse(read('build','ja',scene+'.json'));
+          if(r.insp)g.inspCirc=g.inspCircOption;
+          const s=make(scene,g);s.seek(90);
+          assert.deepEqual(s.routes,{bag:r.bag,turn:r.turn,direct:r.direct});
+        }
+      }
+    }
+  }
+});
 test('ブロワ式の経路内訳',()=>{
   for (const [name, expected] of Object.entries({
-    blower:{bag:37,turn:50,direct:6}, blowerLow:{bag:88,turn:7,direct:7}
+    blower:{bag:35,turn:51,direct:6}, blowerLow:{bag:89,turn:11,direct:5}
   })) {
     const s=make(name,JSON.parse(read('build','ja',name+'.json')));
     assert.deepEqual(s.routes,{bag:0,turn:0,direct:0});
@@ -133,6 +154,56 @@ test('ブロワ式の経路内訳',()=>{
     s.reset(); assert.deepEqual(s.routes,{bag:0,turn:0,direct:0});
   }
   console.log('PASS ブロワ式の経路内訳と交換・巻き戻し');
+});
+test('吸気中の循環と巻き戻し',()=>{
+  for (const [name,expected] of Object.entries({
+    blower:{bag:37,turn:54,direct:13}, blowerLow:{bag:88,turn:2,direct:17}
+  })) {
+    const g=JSON.parse(read('build','ja',name+'.json'));
+    assert.equal(g.inspCircOption,0.52);
+    const s=make(name,{...g,inspCirc:g.inspCircOption});
+    assert.equal(s.inspPassed,0);
+    s.seek(90); assert.deepEqual(s.routes,expected);
+    s.swapAbsorbent();
+    s.seek(150); assert.equal(s.inspPassed,26);
+    const later=s.snapshot();
+    s.seek(0); assert.equal(s.inspPassed,0);
+    s.seek(150); assert.equal(s.snapshot(),later);
+  }
+  console.log('PASS 吸気中の循環・経路・交換・巻き戻し');
+});
+test('ブロワ式の容量変更と積算流量',()=>{
+  for (const name of ['blower','blowerLow']) {
+    const geo=JSON.parse(read('build','ja',name+'.json'));
+    // 図の長さを変えても経路の粒数・通過数は変わらない。
+    const scaled=structuredClone(geo);
+    scaled.tubes.A=geo.tubes.A.map(([x,y])=>[1.25*x,y]);
+    const ref=make(name,geo), moved=make(name,scaled);
+    ref.seek(90); moved.seek(90);
+    assert.deepEqual(moved.routes,ref.routes);
+    assert.equal(moved.absorbed,ref.absorbed);
+    for (const [a,c,h] of [[7,14,4],[11,10,6]]) {
+      const testGeo=structuredClone(geo);
+      Object.assign(testGeo.tubeCapacity,{A:a,C:c,H:h});
+      const s=make(name,testGeo);
+      let lung=0, circ=0, scav=0;
+      const emit=s.exitFar.bind(s);
+      s.exitFar=(p,...args)=>{
+        const tube=p.tube;
+        emit(p,...args);
+        if(tube==='B' && p.dest?.store==='l') lung++;
+        if(tube==='C' && p.tube==='F') circ++;
+        if(tube==='H' && p.st==='scav') scav++;
+      };
+      for(let i=1;i<=25;i++){
+        s.seek(i*s.CYC);
+        assert.equal(lung,i*geo.VT_P);
+        assert.equal(circ,Math.round(i*geo.CIRC*(s.CYC-s.TI)));
+        assert.equal(scav,i*s.CYC*geo.FG_RATE);
+      }
+    }
+  }
+  console.log('PASS ブロワ式の容量変更・循環流・排出');
 });
 console.log('失敗',errors);
 process.exitCode=errors?1:0;

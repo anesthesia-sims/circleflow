@@ -8,4 +8,8 @@ for name in bellows bellowsLow bellowsMan bellowsLowMan piston pistonLow pistonM
   node tests/check.js "build/ja/$name.json" || status=1
 done
 node tests/model.cjs || status=1
+node tools/blower_audit.cjs --inspiration || status=1
+node tests/reference.cjs || status=1
+node tests/mixing.cjs || status=1
+node tests/outlet.cjs || status=1
 exit $status

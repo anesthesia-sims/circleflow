@@ -15,8 +15,8 @@
  *    バッグが満杯（NG_FULL）になると、入ってきたガスは APL バイパス弁（用手換気では APL 弁）から余剰ガス排出装置へ
  *  - 循環流（1.6.1）：人工呼吸では呼気中もブロワがゆっくり回り、約 0.6 L/分（CIRC ≒ 0.26 粒/秒）を吸気弁から回路に一周させる。新鮮ガスは
  *    ブロワの下流で加わるので逆流せず、この流れに乗って吸気側の管 A から Y ピースへ進み、呼気と合流して C → 分岐 NX へ。NX では循環流のぶん
- *    だけが吸収装置（F）へ、残り（呼気＋新鮮ガス）がバッグ（H）へ（粒の行き先は流量の比で選ぶ）。用手換気ではブロワが止まり循環流はなく、
- *    新鮮ガスは止まったブロワと吸収装置を逆に通ってバッグへ（1.6.0 までの形）
+ *    だけが吸収装置（F）へ、残り（呼気＋新鮮ガス）がバッグ（H）へ（積算流量の端数を次の呼吸に持ち越す）。用手換気では低速回転を描くが循環流の計算は省き、
+ *    新鮮ガスはブロワと吸収装置を逆に通ってバッグへ（1.6.0 までの形）
  *  - 部屋から出る粒の予定・吸収剤・圧の均し・新鮮ガスの到着のずらし（supplyPhase）・交換の記録はピストン式と同じ
  */
 (function () {
@@ -41,6 +41,7 @@
       this.VT = geo.VT_P;
       this.manual = !!geo.manual;
       this.vbag = (this.VT - this.FG * this.TI) / this.TI;  // 吸気でバッグから引く量（粒/秒）
+      this.inspCirc = geo.inspCirc || 0;                    // 「吸気中も循環」の比較用。標準では 0
       this.circ = geo.CIRC || 0;                              // 呼気中の循環流（粒/秒。用手換気は 0）
       this.STEPS_PER_CYC = Math.round(this.CYC / DT);
       this.gSlotDef = geo.bag.slots;
@@ -81,8 +82,8 @@
     flows(tc) {
       const s = this.spc, FG = this.FG;
       if (this.phase(tc) === "i") {                           // 吸気：バッグ → 吸収装置 → ブロワ → 新鮮ガスと合流 → 患者
-        const v = this.vbag;
-        return { A: (v + FG) * s.A, B: (v + FG) * s.B, C: 0, F: v * s.F, W: v * s.W, H: -v * s.H };
+        const v = this.vbag, c = this.inspCirc;
+        return { A: (v + FG + c) * s.A, B: (v + FG) * s.B, C: c * s.C, F: (v + c) * s.F, W: (v + c) * s.W, H: -v * s.H };
       }
       const ex = this.exRate(tc - this.TI), c = this.circ;
       if (!c) return { A: 0, B: -ex * s.B, C: ex * s.C, F: -FG * s.F, W: -FG * s.W, H: (ex + FG) * s.H };   // 用手換気：新鮮ガスはブロワと吸収装置を逆に通ってバッグへ
@@ -119,7 +120,9 @@
       this.absUse = new Array(this.absRows.length).fill(0);
       this.absorbed = 0;
       // 表示開始からの累計。吸収剤の交換には連動させない。用手換気は逆流するため対象外。
+      this.inspPassed = 0;
       this.routes = this.manual ? null : { bag: 0, turn: 0, direct: 0 };
+      this.routed = 0;
       this.lastPhase = null;
       this.aplStart = null;
       this.checkpoints = new Map();
@@ -128,8 +131,11 @@
       this.n = Math.round(t0 / DT);
       const co2Init = { A: () => false, B: () => true, C: () => true, F: s => s < g.absD[0], W: () => false, H: () => true };
       for (const nm of TUBES) {
-        const L = this.tubes[nm].L, sp = this.spc[nm], n = Math.floor(L / sp);
-        for (let i = 0; i < n; i++) this.add({ st: "tube", tube: nm, s: (i + 0.5) * sp, co2: co2Init[nm]((i + 0.5) * sp) });
+        const L = this.tubes[nm].L, sp = this.spc[nm], n = this.manual ? Math.floor(L / sp) : g.tubeCapacity[nm];
+        for (let i = 0; i < n; i++) {
+          const pos = (i + 0.5) * (this.manual ? sp : L / n);
+          this.add({ st: "tube", tube: nm, s: pos, co2: co2Init[nm](pos) });
+        }
       }
       for (let i = 0; i < Math.round(g.bag.keyN[0]); i++) {
         const idx = this.pickBagEntry();
@@ -207,7 +213,11 @@
     exitFar(p, over, F) {
       const g = this.g, nd = g.nodes, tc = this.tc(this.t);
       switch (p.tube) {
-        case "A": if (F.B > 0) this.enterTube(p, "B", over); else this.enterTube(p, "C", over); break;   // 呼気中（循環流）は Y ピースで呼気側へ
+        case "A":
+          // 吸気中に Y から呼気側へ分かれる粒だけを数える。C の出口を通るのは別の粒。
+          if (F.B > 0 && F.side && this.n >= 0) this.inspPassed++;
+          this.enterTube(p, F.B > 0 && !F.side ? "B" : "C", over);
+          break;
         case "B": {                                                   // 肺胞へ
           const idx = this.pickLungEntry();
           if (idx < 0) { p.s = this.tubes.B.L; break; }
@@ -215,10 +225,8 @@
           this.toRoom(p, "l", idx, [nd.LG, this.lSlotXY(idx)], Math.max(Math.abs(F.B), 60));
           break;
         }
-        case "C": {                                                  // 分岐 NX：循環流のぶんだけ吸収装置へ、残りはバッグへ（流量の比で選ぶ）
-          const rF = F.F > 0 ? F.F / this.spc.F : 0, rH = F.H / this.spc.H;
-          this.enterTube(p, rF > 0 && this.rng.next() < rF / (rF + rH) ? "F" : "H", over); break;
-        }
+        case "C":  // 用手換気では常に H。人工呼吸では積算した循環流の分だけ F へ。
+          this.enterTube(p, F.side ? "F" : "H", over); break;
         case "F": this.enterTube(p, "W", over); break;               // 吸収装置を抜けてブロワへ
         case "W": this.enterTube(p, "A", over); break;               // ブロワを抜けて吸気側へ（新鮮ガスの入口で合流）
         case "H": {                                                   // 呼吸バッグへ。満杯なら余剰ガス排出装置へ
@@ -236,7 +244,7 @@
       switch (p.tube) {
         case "B": this.enterTube(p, "C", over); break;
         case "F": this.enterTube(p, "H", over); break;        // 逆流してきた新鮮ガスはバッグへ
-        case "W": this.enterTube(p, "F", this.tubes.F.L - over); break;   // 止まったブロワを逆に抜けて吸収装置へ
+        case "W": this.enterTube(p, "F", this.tubes.F.L - over); break;   // ブロワを逆に抜けて吸収装置へ
         case "H": this.enterTube(p, "F", over); break;        // バッグのガスは吸収装置へ
       }
     }
@@ -275,6 +283,19 @@
       for (let k = 1; k <= n; k++) out.push(tPhase + (V1 + (k - 1) * sp) / v + DT);
       return out;
     }
+    // 人工呼吸では管端を通る時刻を、呼吸相ごとの積算量が半整数になる点にそろえる。
+    // 肺胞・バッグの中の粒は、その時刻に管の入口に着くよう先に動き出す。
+    planAutomatic(ph, tPhase) {
+      if (ph === 'i') {
+        this.relL = Array.from({length: this.VT}, (_, j) =>
+          tPhase + this.TI - this.tau * Math.log(1 - (j + 0.5) / this.VT * this.exNorm));
+      }
+      if (ph === 'e1' || this.lastPhase === null) {
+        const start = ph === 'i' ? tPhase : tPhase + this.CYC - this.TI;
+        this.relG = Array.from({length: Math.round(this.vbag * this.TI)}, (_, j) =>
+          start + (j + 0.5) / this.vbag);
+      }
+    }
     planAhead(ph, tc) {
       const g = this.g;
       if (ph === "i" && !this.planned.e1 && tc >= this.TI - LEAD) {
@@ -310,20 +331,100 @@
       return true;
     }
 
+    // 人工呼吸：管の端の通過を決めるのは積算流量。位置や表示上の粒間隔から流量を逆算しない。
+    // B と H は相ごとに整数粒ぶん往復。A・C・F・W の循環流のみ端数が残る。
+    // 端数を呼吸番号から再現し、巻き戻しや長時間の加算で誤差を蓄積させない。
+    transport(F, tc) {
+      const cycle = Math.floor(this.n / this.STEPS_PER_CYC);
+      const insp = tc < this.TI;
+      const span = insp ? this.TI : this.CYC - this.TI;
+      const t = tc - (insp ? 0 : this.TI);
+      const c = insp ? this.inspCirc : this.circ;
+      const qi = this.TI * this.inspCirc;
+      const origin = cycle * (qi + this.circ * (this.CYC - this.TI)) + (insp ? 0 : qi);
+      const carry = origin + 0.5 - Math.floor(origin + 0.5);
+      const volume = dt => {
+        const b = insp ? this.VT * dt / this.TI : this.VT * this.exhFrac(dt);
+        const h = insp ? this.vbag * dt : b + this.FG * dt;
+        const q = c * dt + carry;
+        const w = insp ? h + q : q;
+        return { A: (insp ? b : this.FG * dt) + q, B: b + 0.5, C: (insp ? 0 : h) + q,
+                 H: h + 0.5, F: w, W: w, q };
+      };
+      const x = volume(t), y = volume(Math.min(span,t + DT));
+      const whole = v => Math.floor(v + 1e-9);
+      const pipes = { A: [], B: [], C: [], F: [], W: [], H: [] };
+      for (const p of this.particles) if (p.st === "tube") pipes[p.tube].push(p);
+      for (const nm of TUBES) {
+        const dv = y[nm] - x[nm];
+        if (dv <= 0) continue;
+        const forward = F[nm] > 0, end = forward ? this.tubes[nm].L : 0;
+        const line = pipes[nm].sort(forward ? (a,b)=>b.s-a.s : (a,b)=>a.s-b.s);
+        // 先頭から順に、各粒が管端に達するまでに残る流量に比例して動かす。
+        // 今の刻みで別の管に入った粒は、次の刻みから進む。
+        const next = whole(x[nm]) + 1;
+        for (let j = 0; j < line.length; j++) {
+          const p = line[j];
+          p.s += (end - p.s) * Math.min(1, dv / (next + j - x[nm]));
+        }
+        // 合流直後の重なりは表示上の位置だけで解消する。粒順・管端の通過時刻は変えない。
+        if (nm === 'A' || nm === 'C') {
+          for (let j = line.length - 2; j >= 0; j--) {
+            const gap = line[j].s - line[j+1].s;
+            const limit = j ? line[j-1].s : end;
+            line[j].s += Math.max(0, Math.min(10 - gap, RELAX_V * DT, limit - line[j].s - 1));
+          }
+        }
+        if (whole(y[nm]) < next) continue;
+        const front = line[0];
+        if (!front || whole(y[nm]) !== next) throw new Error('Blower flux: ' + nm);
+        // 循環の粒数は相の終端までの積算量で決定。吸気は Y で分け、呼気は C 出口で分ける。
+        F.side = false;
+        if ((insp && nm === 'A') || (!insp && nm === 'C')) {
+          const final = volume(span);
+          const n = whole(final.q);
+          if (insp) {
+            const due = whole(next === whole(final[nm]) ? final.q : y.q);
+            F.side = due > this.routed;
+          } else if (this.routed < n) {
+            // 1 呼気の循環は約 1 粒。毎回同じ時刻に分けると呼気と新鮮ガスの並びに同期する。
+            // 一定の循環流に合わせ、呼気を n 等分し、各区間内の標本時刻を黄金比でずらす。
+            // 負の準備呼吸も含めて呼吸番号だけで再現する。色や吸収剤の状態は使わない。
+            const u = cycle * ((Math.sqrt(5) - 1) / 2) + 0.5;
+            const t = span * (this.routed + (u - Math.floor(u))) / n;
+            // 時刻を呼気側の積算流量で粒の順番に変換し、後続の区間にも 1 粒ずつ残す。
+            const share = (volume(t).C - carry) / (final.C - carry);
+            const total = whole(final.C);
+            const slot = Math.floor(share * total) + 1;
+            F.side = next >= Math.min(slot, total - (n - this.routed - 1));
+          }
+          if (F.side) this.routed++;
+        } else if (insp && nm === 'C') F.side = true;
+        if (forward) this.exitFar(front, 0, F);
+        else this.exitNear(front, 0);
+      }
+    }
+
     // ---------- 1 刻み ----------
     step() {
       const g = this.g;
-      const t = this.t, tc = this.tc(t), ph = this.phase(tc);
+      const t = this.t;
+      const tc = this.manual ? this.tc(t) : ((this.n % this.STEPS_PER_CYC + this.STEPS_PER_CYC) % this.STEPS_PER_CYC) * DT;
+      const ph = this.phase(tc);
       const F = this.flows(tc);
       if (ph !== this.lastPhase) {
         const tPhase = t - (tc - this.phaseStart(ph));
-        this.scheduleReleases(ph, tPhase);
+        if (this.manual) this.scheduleReleases(ph, tPhase);
+        else this.planAutomatic(ph, tPhase);
         const aging = { i: "g", e1: "l" }[ph];
         for (const p of this.particles) if (p.st === "slot" && p.store === aging) p.age++;
+        this.routed = 0;
         this.lastPhase = ph;
       }
-      this.planAhead(ph, tc);
-      for (const p of this.particles.slice()) {
+      if (this.manual) this.planAhead(ph, tc);
+      const moving = this.particles.filter(p => this.manual || p.st !== "tube");
+      if (!this.manual) this.transport(F, tc);
+      for (const p of moving) {
         if (p.st === "tube") {
           const v = F[p.tube];
           if (!v) continue;
@@ -337,7 +438,7 @@
           if (p.s > L) {
             const over = p.s - L;
             if (F.A > 0) this.enterTube(p, "A", over);                      // 吸気中はそのまま患者へ。人工呼吸の呼気中は循環流に乗って Y へ
-            else this.enterTube(p, "W", this.tubes.W.L - over);           // 用手換気の呼気中：止まったブロワと吸収装置を逆に通ってバッグへ
+            else this.enterTube(p, "W", this.tubes.W.L - over);           // 用手換気の呼気中：ブロワと吸収装置を逆に通ってバッグへ
           }
         } else if (p.st === "trans") {
           p.u += p.speed * DT;
@@ -351,7 +452,7 @@
           if (p.s > this.tubes.S.L) this.remove(p);
         }
       }
-      for (const nm of TUBES) {                                      // 管の中の圧の均し
+      if (this.manual) for (const nm of TUBES) {                  // 用手換気：管の中の圧の均し
         const arr = this.particles.filter(p => p.st === "tube" && p.tube === nm).sort((a, b) => a.s - b.s);
         const dmin = RELAX_MIN * this.spc[nm], L = this.tubes[nm].L, mv = RELAX_V * DT;
         for (let i = 1; i < arr.length; i++) {
@@ -412,17 +513,17 @@
     // ---------- 保存と巻き戻し ----------
     snapshot() {
       return JSON.stringify({
-        n: this.n, aplStart: this.aplStart, rng: this.rng.state, nextId: this.nextId, nextKs: this.nextKs,
+        n: this.n, routed: this.routed, aplStart: this.aplStart, rng: this.rng.state, nextId: this.nextId, nextKs: this.nextKs,
         relL: this.relL, relG: this.relG, lastPhase: this.lastPhase, planned: this.planned, vtAct: this.vtAct,
-        absUse: this.absUse, absorbed: this.absorbed, routes: this.routes,
+        absUse: this.absUse, absorbed: this.absorbed, routes: this.routes, inspPassed: this.inspPassed,
         gSlots: this.gSlots, lSlots: this.lSlots, particles: this.particles,
       });
     }
     restore(snap) {
       const o = JSON.parse(snap);
-      this.n = o.n; this.aplStart = o.aplStart; this.rng.state = o.rng; this.nextId = o.nextId; this.nextKs = o.nextKs;
+      this.n = o.n; this.routed = o.routed; this.aplStart = o.aplStart; this.rng.state = o.rng; this.nextId = o.nextId; this.nextKs = o.nextKs;
       this.relL = o.relL; this.relG = o.relG; this.lastPhase = o.lastPhase; this.planned = o.planned; this.vtAct = o.vtAct;
-      this.absUse = o.absUse; this.absorbed = o.absorbed; this.routes = o.routes;
+      this.absUse = o.absUse; this.absorbed = o.absorbed; this.routes = o.routes; this.inspPassed = o.inspPassed;
       this.gSlots = o.gSlots; this.lSlots = o.lSlots;
       this.particles = o.particles;
       this.byId = new Map(this.particles.map(p => [p.id, p]));

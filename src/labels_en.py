@@ -103,15 +103,18 @@ EN = {
     # ブロワ（タービン）式（figure_blower.py。1.6.0）
     "ガスミキサー": {"t": "Gas mixer", "size": 15},
     "ブロワ": "Blower",
+    ("w", "呼吸バッグを手で押して"): "Squeeze the bag to send",
+    ("w", "患者へガスを送る"): "gas to the patient.",
     "（ファン）": {"t": "(fan)", "size": 12},
     "新鮮ガス": {"t": "Fresh gas", "size": 12},
     "ブロワが呼吸バッグのガスを吸収装置を通して引き、新鮮ガスと合わさって吸気弁から患者へ送る":
         {"t": "The blower draws bag gas through the absorber; it joins the fresh gas and goes through the inspiratory valve to the patient", "size": 15},
     "呼気は呼気弁と PEEP/Pmax 弁を通って呼吸バッグへ。新鮮ガスは循環流に乗って吸気弁から Y ピースを回り、呼気側からバッグへ":
         {"t": "Exhaled gas passes the expiratory and PEEP/Pmax valves into the bag; fresh gas rides the circle flow round the Y-piece to the bag", "size": 14},
-    "呼吸バッグを手で押すと、ガスは吸収装置と止まったブロワを通り、新鮮ガスと合わさって吸気弁から患者へ":
-        {"t": "Squeezing the bag sends gas through the absorber and the stopped blower; it joins the fresh gas and goes to the patient", "size": 15},
-    "用手換気ではブロワが止まり、": "In manual ventilation, the",
+    "呼吸バッグを手で押すと、ガスは吸収装置とブロワを通り、新鮮ガスと合わさって吸気弁から患者へ":
+        {"t": "Squeezing the bag sends gas through the absorber and the blower; it joins the fresh gas and goes to the patient", "size": 15},
+    "（低速回転）": "(slow)",
+    "ブロワは低速で回る。": "The blower turns slowly.",
     # 図の中の説明文（コマ撮りだけに出る）
     "人工呼吸中も呼吸バッグは": "During ventilation, the bag",
     "リザーバーとして回路に残り、": "stays in the circuit as a",
