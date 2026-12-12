@@ -7,4 +7,5 @@ status=0
 for name in bellows bellowsLow bellowsMan bellowsLowMan piston pistonLow pistonMan pistonLowMan reflector reflectorLow reflectorShort reflectorMan reflectorLowMan blower blowerLow blowerMan blowerLowMan; do
   node tests/check.js "build/ja/$name.json" || status=1
 done
+node tests/model.cjs || status=1
 exit $status

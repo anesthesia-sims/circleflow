@@ -14,6 +14,7 @@ import sys
 
 import palette
 import svg
+from parts import apl_plate
 from geometry import cum, plen, qpts, unit
 from palette import *   # noqa: F401,F403  色と字体（K・B・METAL・GLASS など）
 from parts import (FM_W_BOT, FM_W_TOP, alveoli_path, breathing_bag, bronchus, channels, check_valve, collar, hose, one_way_valve,
@@ -480,31 +481,13 @@ pipe([(APX, SY), (APX, SY + 10)], inner=EXP, w=10)
 # APL 弁の断面（2026-11-02）：上の口から入ったガスの圧が、ばねで弁座に押しつけられた弁板（青）を押し下げると開き、
 # 横の出口から余剰ガス排出装置へ出る。下のつまみを回すと、ねじでばねの受けが上下し、開く圧（設定圧）が変わる。
 # ベローズ式（人工呼吸中）は回路から外れているので閉じた姿
-APL_DZ = 0                                   # 弁板が弁座から下がっている量（0 なら閉）
 rect(APX - 20, SY + 8, 40, 48, fill=METAL, rx=5)
 add(f'<rect x="{APX-3.5}" y="{SY+6.8}" width="7" height="{7.8}" fill="{EXP}"/>')            # 入口
 add(f'<rect x="{APX-16}" y="{SY+14}" width="32" height="32" fill="{EXP}"/>')               # 弁の部屋
 add(f'<rect x="{APX+15}" y="{SY+26.5}" width="6.2" height="7" fill="{EXP}"/>')            # 出口（右へ）
 for _sx in (APX - 9, APX + 3.5):
     add(f'<rect x="{_sx}" y="{SY+14}" width="5.5" height="2.5" fill="{METAL}" stroke="{K}" stroke-width="1"/>')   # 弁座
-# 用手換気では、呼吸バッグが満杯になる時刻（T_FULL）から呼気の終わりまで弁板が 6 px 下がって開き、ばねが縮む
-_fo = T_FULL / CYC
-_akt = f"0;{_fo:.4f};{min(_fo + 0.01, 0.98):.4f};0.99;1"
-if MANUAL:
-    add(f'<g><animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 6;0 6;0 0" keyTimes="{_akt}" dur="{CYC}s" repeatCount="indefinite"/>')
-add(f'<rect x="{APX-8.5}" y="{SY+16.5+APL_DZ}" width="17" height="3.5" rx="1" fill="{B}" stroke="{K}" stroke-width="1.2"/>')
-if MANUAL:
-    add('</g>')
-_s0, _s1 = SY + 20 + APL_DZ, SY + 44
-if MANUAL:
-    _sr = (_s1 - _s0 - 6) / (_s1 - _s0)
-    add(f'<g transform="translate({APX},{_s1})"><g><animateTransform attributeName="transform" type="scale" '
-        f'values="1 1;1 1;1 {_sr:.4f};1 {_sr:.4f};1 1" keyTimes="{_akt}" dur="{CYC}s" repeatCount="indefinite"/>'
-        f'<g transform="translate({-APX},{-_s1})">')
-add(f'<path d="M {APX},{_s0} ' + " ".join(f"L {APX + (6 if k % 2 else -6)},{_s0 + (_s1 - _s0) * k / 6:.1f}" for k in range(1, 6))
-    + f' L {APX},{_s1}" fill="none" stroke="{K}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>')
-if MANUAL:
-    add('</g></g></g>')
+apl_plate(APX, SY, T_FULL if MANUAL else None)
 add(f'<rect x="{APX-9}" y="{SY+44}" width="18" height="2.5" fill="{METAL}" stroke="{K}" stroke-width="1"/>')     # ばねの受け
 add(f'<rect x="{APX-2.5}" y="{SY+46.5}" width="5" height="12" fill="{METAL}" stroke="{K}" stroke-width="1"/>')   # ねじ
 for _k in range(3):

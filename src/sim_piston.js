@@ -136,6 +136,7 @@
       this.absUse = new Array(this.absRows.length).fill(0);
       this.absorbed = 0;
       this.lastPhase = null;
+      this.aplStart = null;
       this.checkpoints = new Map();
       this.trail = [];
       const t0 = -WARM_CYCLES * this.CYC;
@@ -246,7 +247,7 @@
             const idx = this.pickBagEntry();
             this.toRoom(p, "g", idx, [nd.APL, nd.BAGM, this.gSlotXY(idx, tc)], Math.max(Math.abs(F.H), 60));
           } else {
-            p.st = "scav"; p.s = over * (g.SCAV_V / Math.max(F.H, 1));
+            this.startScavenging(p); p.s = over * (g.SCAV_V / Math.max(F.H, 1));
           }
           break;
         }
@@ -451,7 +452,7 @@
       this.spawnSupply();
       if (this.tracked !== null) {
         const p = this.byId.get(this.tracked);
-        if (p) { const [x, y] = this.xy(p); this.trail.push([this.t, x, y]); }
+        if (p) { const [x, y] = this.xy(p); this.recordTrail(x, y); }
       }
       if (this.n >= 0 && this.n % this.STEPS_PER_CYC === 0) this.saveCheckpoint();
     }
@@ -475,7 +476,7 @@
       switch (p.st) {
         case "tube": return this.tubes[p.tube].xy(p.s);
         case "sup": return this.supply[p.sup].xy(p.s);
-        case "scav": return this.tubes.S.xy(p.s);
+        case "scav": return this.tubes.S.xy(this.scavPosition(p));
         case "slot": return this.slotXY(p.store, p.slot, tc);
         case "trans": {
           const path = p.path.slice();
@@ -489,7 +490,7 @@
     // ---------- 保存と巻き戻し ----------
     snapshot() {
       return JSON.stringify({
-        n: this.n, rng: this.rng.state, nextId: this.nextId, nextKs: this.nextKs,
+        n: this.n, aplStart: this.aplStart, rng: this.rng.state, nextId: this.nextId, nextKs: this.nextKs,
         relC: this.relC, relL: this.relL, relG: this.relG, lastPhase: this.lastPhase, planned: this.planned, vtAct: this.vtAct,
         absUse: this.absUse, absorbed: this.absorbed,
         cSlots: this.cSlots, gSlots: this.gSlots, lSlots: this.lSlots, particles: this.particles,
@@ -497,27 +498,14 @@
     }
     restore(snap) {
       const o = JSON.parse(snap);
-      this.n = o.n; this.rng.state = o.rng; this.nextId = o.nextId; this.nextKs = o.nextKs;
+      this.n = o.n; this.aplStart = o.aplStart; this.rng.state = o.rng; this.nextId = o.nextId; this.nextKs = o.nextKs;
       this.relC = o.relC; this.relL = o.relL; this.relG = o.relG; this.lastPhase = o.lastPhase; this.planned = o.planned; this.vtAct = o.vtAct;
       this.absUse = o.absUse; this.absorbed = o.absorbed;
       this.cSlots = o.cSlots; this.gSlots = o.gSlots; this.lSlots = o.lSlots;
       this.particles = o.particles;
       this.byId = new Map(this.particles.map(p => [p.id, p]));
     }
-    seek(T) {
-      T = Math.max(0, T);
-      const nT = Math.floor(T / DT + 1e-6);
-      if (nT < this.n || nT - this.n > this.STEPS_PER_CYC * 2) {
-        const k = Math.floor(nT / this.STEPS_PER_CYC);
-        let kk = k;
-        while (kk > 0 && !this.checkpoints.has(kk)) kk--;
-        if (nT < this.n || kk > Math.floor(this.n / this.STEPS_PER_CYC)) {
-          this.restore(this.checkpoints.get(kk));
-          this.trail = [];
-        }
-      }
-      while (this.n < nT) this.step();
-    }
+
 
     // ---------- 描画 ----------
     render(layer) {

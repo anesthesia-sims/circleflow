@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // CircleFlow © 2026 Masaaki Asamoto（朝元雅明）
 // 1 つの場面の粒の動きを点検する（ブラウザなしで Node.js で動かす）。
-// 使い方: node tests/check.js build/bellows.json
+// 使い方: node tests/check.js build/ja/bellows.json
 //  - 回路の外：管・供給路・余剰ガスの粒が、その経路から 5 px より離れた回数（0 であること）
 //  - 巻き戻し：ある時刻へ進めた状態と、いったん戻ってから同じ時刻へ進めた状態が同じか（true であること）
 //  - 1 回換気量：1 呼吸ごとに肺胞へ入った粒の数（30 呼吸の平均・最小・最大）

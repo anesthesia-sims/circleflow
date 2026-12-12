@@ -13,6 +13,7 @@ import sys
 
 import palette
 import svg
+from parts import apl_plate
 from geometry import cum, plen, qpts, unit
 from palette import *   # noqa: F401,F403  色と字体（K・B・METAL・GLASS など）
 from parts import (FM_W_BOT, FM_W_TOP, alveoli_path, breathing_bag, bronchus, check_valve, collar, hose, one_way_valve, port,
@@ -524,17 +525,14 @@ pipe([(APX, SY), (APX, SY + 10)], inner=EXP, w=10)
 # 人工呼吸中は APL バイパス弁（下）が開いていて、余るガスはそちらから出るので、APL 弁は閉じた姿（2026-11-02。
 # Miller 10e 図 20.44：Fabius では人工呼吸中は APL バイパス弁が開き、余ったガスは排気の逆止弁を通って
 # 余剰ガス排出装置へ出る。用手・自発呼吸ではバイパス弁が閉じ、APL 弁が働く。旧版は人工呼吸中も APL 弁が開く形だった）
-APL_DZ = 6 if MANUAL else 0                  # 弁板が弁座から下がっている量（0 なら閉）
 rect(APX - 20, SY + 8, 40, 48, fill=METAL, rx=5)
 add(f'<rect x="{APX-3.5}" y="{SY+6.8}" width="7" height="{7.8}" fill="{EXP}"/>')            # 入口
 add(f'<rect x="{APX-16}" y="{SY+14}" width="32" height="32" fill="{EXP}"/>')               # 弁の部屋
 add(f'<rect x="{APX+15}" y="{SY+26.5}" width="6.2" height="7" fill="{EXP}"/>')            # 出口（右へ）
 for _sx in (APX - 9, APX + 3.5):
     add(f'<rect x="{_sx}" y="{SY+14}" width="5.5" height="2.5" fill="{METAL}" stroke="{K}" stroke-width="1"/>')   # 弁座
-add(f'<rect x="{APX-8.5}" y="{SY+16.5+APL_DZ}" width="17" height="3.5" rx="1" fill="{B}" stroke="{K}" stroke-width="1.2"/>')
-_s0, _s1 = SY + 20 + APL_DZ, SY + 44
-add(f'<path d="M {APX},{_s0} ' + " ".join(f"L {APX + (6 if k % 2 else -6)},{_s0 + (_s1 - _s0) * k / 6:.1f}" for k in range(1, 6))
-    + f' L {APX},{_s1}" fill="none" stroke="{K}" stroke-width="1.5" stroke-linejoin="round"/>')
+# 連続量でバッグが満ちる時刻は単体SVG用。操作ページでは排出粒に同期する。
+apl_plate(APX, SY, next(t for t, n in _bag if t >= TI and n >= NG_FULL) if MANUAL else None)
 add(f'<rect x="{APX-9}" y="{SY+44}" width="18" height="2.5" fill="{METAL}" stroke="{K}" stroke-width="1"/>')     # ばねの受け
 add(f'<rect x="{APX-2.5}" y="{SY+46.5}" width="5" height="12" fill="{METAL}" stroke="{K}" stroke-width="1"/>')   # ねじ
 for _k in range(3):

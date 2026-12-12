@@ -7,6 +7,7 @@ SMIL のアニメーションは 1 周期 CYC 秒（吸気 TI 秒＋呼気）。
 使う前に configure(lang, family) を呼ぶ（en なら図の中の文字を labels_en.py で英語に、zh なら labels_zh.py で中国語（簡体字）に、tw なら labels_tw.py で中国語（繁体字・台湾）に置き換える）。"""
 import math
 
+from term_ids import TERM_IDS
 import labels_en
 import labels_zh
 import labels_tw
@@ -30,12 +31,14 @@ def configure(lang="ja", family="b"):
 
 
 def text(s, x, y, size=19, anchor="start", weight=400, color=K, halo=True):
+    term = TERM_IDS.get(s)
+    part = f' data-part="{term}"' if term else ""
     if LANG in ("en", "zh", "tw"):
         s, _o = {"en": labels_en.en, "zh": labels_zh.zh, "tw": labels_tw.tw}[LANG](FAMILY, s)
         size, anchor = _o.get("size", size), _o.get("anchor", anchor)
         x, y = x + _o.get("dx", 0), y + _o.get("dy", 0)
     h = ' stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"' if halo else ""
-    add(f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{color}" '
+    add(f'<text{part} x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{color}" '
         f'text-anchor="{anchor}" font-family="{FONT_ZH if LANG == "zh" else FONT_TW if LANG == "tw" else FONT}"{h}>{s}</text>')
 
 

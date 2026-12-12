@@ -39,7 +39,9 @@
 初めて学ぶ人向けに、画面には図と操作だけを置き、説明は必要なときに重ねて出します。
 
 - **使い方**：「使い方」ボタン（または <kbd>?</kbd> キー）で、画面の上を指が動いて操作を順に見せます。初めて開いたときは自動で出ます
-- **見どころ**：ふだんは気づかないが知ると回路の理解が深まる細部を 9 つ、方式を切り替えて見比べながら案内します（余剰ガス弁がつくる PEEP、死腔、呼気中の新鮮ガスの行き先、吸気中の新鮮ガスと 1 回換気量、吸収剤、APL 弁が開く順序、気化器の違い、不足で O₂ が患者に届く、ブロワの回転と循環流）。
+- **見どころ**は10テーマ・32段です。「テーマ別に見る」から途中のテーマを開始できます。「部品一覧」では図の文字を押さずに解説を開けます。
+- **同じ時刻で比較**を選ぶと一時停止し、方式を切り替えても経過時間を保ちます。「観察課題」ではピストン式の吸気1秒から始め、人工呼吸と用手換気の弁の動きを比べます。「この場面を最初から」は選択中の場面の追跡と交換履歴を消し、0秒で一時停止します。
+- **この場面のリンク**で方式・換気・流量と呼吸内の時刻をコピーできます（例 `?type=pistonMan&phase=1`）。最初の呼吸で止まり、交換履歴は引き継ぎません。ローカルファイルのリンクは同じファイルの場所でのみ使えます。コマ撮りの `t` は0〜3600秒に対応します。
 - **部品の名前をクリック**：点線の下線がある名前をクリックすると、その部品を拡大して、はたらきを短く説明します。「前へ・次へ」でガスの流れの順に部品をたどれます
 - **時刻のバー**：吸気・呼気のバーを押すとその時刻で止まり、いま起きていることを説明します
 - **くわしく**：人工呼吸器の分類と 4 つの方式の比較や、吸収剤の消費のくわしい説明
@@ -57,7 +59,9 @@
 <iframe id="circleflowFrame" src="https://anesthesia-sims.github.io/circleflow/" title="CircleFlow" style="width:100%;border:0;height:800px" allowfullscreen></iframe>
 <script>window.addEventListener('message', function (e) {
   if (e.origin !== 'https://anesthesia-sims.github.io' || !Array.isArray(e.data) || e.data[0] !== 'setHeight') return;
-  document.getElementById('circleflowFrame').style.height = Math.max(400, e.data[1]) + 'px';
+  const frame = document.getElementById('circleflowFrame');
+  if (!frame || e.source !== frame.contentWindow || !Number.isFinite(e.data[1])) return;
+  frame.style.height = Math.max(400, Math.min(5000, e.data[1])) + 'px';
 });</script>
 ```
 
@@ -72,7 +76,11 @@
 
 版を上げるときは `VERSION` を直して作り直し、git のタグ（`v1.2.10` の形）を打ちます。2 桁目が上がるときは「更新記録」に 1 行足します。閲覧数を数えるための Cloudflare Web Analytics のトークンは `build.sh` に書いてあります（`CIRCLEFLOW_CF_TOKEN= ./build.sh` で計測なしに作れます。複製して公開するときは自分のトークンに替えるか空にしてください）。
 
-`check.sh` は場面ごとに、粒が管の外にはみ出していないこと、巻き戻しても同じ状態になること、1 回換気量（1 呼吸で肺胞へ入る粒の数）、吸収剤を使い切るまでの呼吸の数を表示します。
+`check.sh` は場面ごとに、粒が管の外にはみ出していないこと、巻き戻しても同じ状態になること、1 回換気量（1 呼吸で肺胞へ入る粒の数）、吸収剤を使い切るまでの呼吸の数を表示します。 換気粒数、吸収剤の交換、APL 弁、4言語の経路も検査します。別途 Playwright（Chromium・WebKit）を使える環境では `node tests/browser.cjs` で画面を検査できます。
+
+ブロワ式の人工呼吸では、吸収剤のメーターを押すと、吸収装置側の管の入口を通るオレンジの粒を、バッグ経由・バッグ手前で折り返し・呼気側から直接の 3 経路に分けて表示します。開始からの通過回数で、吸収剤を交換しても累計を保ちます。入口から吸収剤までの距離があるため、実際に吸収した粒数とはずれます。使い切った後も同じ粒が再度通れば数えます。
+
+`node tools/blower_audit.cjs` で初期設定の内訳を独立に検算し、`node tools/blower_audit.cjs --sweep` で各条件を乱数種 1〜12 で調べます。列の意味と実験条件は [ブロワ式の検証](docs/blower-audit.md) を参照してください。
 
 | ファイル | 役割 |
 |---|---|
@@ -97,6 +105,8 @@
 
 | 版 | 日付 | 内容 |
 |---|---|---|
+| 1.10.0-rc.2 | 2026-12-13 | ブロワ式の人工呼吸で吸収剤のメーターを押すと、吸収装置側へ入ったオレンジの粒を経路別に表示。 |
+| 1.10.0-rc.1 | 2026-12-13 | 用手換気の弁と解説、吸収剤の表示、横画面のツアーを修正。比較・観察課題とテーマ選択を追加。 |
 | 1.9 | 2026-11-08 | 中国語（繁体字・台湾）版を追加（`zh-tw/index.html`）。図の文字・画面・部品の解説・場面の説明・ツアーを台湾の用語で訳した。図の識別色は日本の色のままで、ボンベの解説に台湾の医療用ボンベの色を書いた。日本語版は、ブラウザの言語が繁体字（台湾・香港など）なら繁体字版を案内する。狭い画面の見出しは、言語リンクが 3 つになったぶん間隔を詰めた。1.9.1（11-08）：繁体字版の N₂O の名前を「一氧化二氮」にそろえ、検索エンジン向けの構造化データ（JSON-LD）を加えた。1.9.2（11-08）：ほかのページに幅 800 px ほどで埋め込んだときなどに上の帯の右端（「くわしく」「全画面」）が切れていたので、帯に入りきらないときは副題・言語の表記・ボタンの表記の順に短くする |
 | 1.8 | 2026-11-08 | 中国語（簡体字）版を追加（`zh/index.html`）。図の文字・画面・部品の解説・場面の説明・ツアーを中国語にした。図の識別色は日本の色のままで、中央配管とボンベの解説に中国の色（配管は GB 50751、ボンベは GB/T 7144）を書いた。日本語版は、ブラウザの言語が中国語なら中国語版を案内する。1.8.1（11-08）：公開ページの閲覧数を Cloudflare Web Analytics で数える（cookie なし。ページの下に表示）。1.8.2（11-08）：検索結果の説明と、SNS でリンクを共有したときのプレビュー（画像は日英中ごと）を付けた。サイトマップと引用情報（`CITATION.cff`）を追加。1.8.3（11-08）：Zenodo に保存するためのメタデータ（`.zenodo.json`）と、検索エンジンの所有確認のタグを追加 |
 | 1.7 | 2026-11-05 | 平林剛先生の提案で 2 つ追加。①吸収装置のバイパス（ベローズ式の図。一部の機種にある迂回路を栓つきで描き、「バイパス」ボタンで開閉。開くと粒は吸収剤を通らず CO₂ が患者へ戻り、作動中は赤い札で知らせる。巻き戻しても同じ時刻に開閉）。1.7.1：著者の判断でボタンと見どころの段をなくし、図に閉じた姿で描いて解説するだけに（25 段）。1.7.2：ブロワ式の図に外気取り込み弁（陰圧防止）を描き足し、「回路のガスが足りないとき」をピストン式・ブロワ式とも弁が開く形に。換気中に吸収剤を交換できる仕組みが 4 方式すべての機種にあること（GE・Mindray・Flow-i のバイパス、Dräger の CLIC アダプター）を追記。1.7.3：見どころを 32 段に組み直し、冒頭に「ガスを送り出すしくみ」（4 方式）、吸収剤の節に「換気を止めずに吸収剤を交換する」、最後に「回路のガスが足りないとき」（4 方式。ピストン式・ブロワ式の外気取り込み弁を含む）を加え、気化器の段のブロワ式の重複を整理。1.7.4：見どころの「換気を止めずに吸収剤を交換する」の段で、バイパス弁を 2 呼吸目に開いて 4 呼吸目に閉じる（低流量・等速。栓が回り、粒が迂回路を通って CO₂ が吸気側へ。シミュレーションの時刻で予約し、段を離れると記録ごと消す）。②「くわしく」に「回路のガスが足りないとき」の節（ベローズが上がらない・呼気相でフラッシュ、ピストン式とブロワ式はバッグがぺちゃんこ、リフレクタ式は気づきにくい）と吸収剤の節にバイパスの段落。ベローズと呼吸バッグの解説にも注意点を追記。1.7.5（11-07）：ほかのページの iframe に入れたとき、中身の高さを親へ `postMessage(['setHeight', px])` で知らせ、画面の高さから幅を決めるのをやめた（東大麻酔科のサイトへの埋め込み用）。1.7.6（11-07）：ブロワ式の吸気弁は、人工呼吸の呼気中も循環流で少し開き、粒が弁板の下をくぐって通る（吸気中はそれより大きく開く）。1.7.7（11-08）：英語版の中央配管とボンベの解説に、ガスの識別色は国によって違うこと（ISO と米国の例）を加えた |
@@ -174,7 +184,9 @@ The published pages count page views with Cloudflare Web Analytics (no cookies, 
 For beginners, the screen shows only the figure and the controls; explanations appear on top only when you ask for them.
 
 - **How to use**: the How to use button (or the <kbd>?</kbd> key) starts a tour in which a finger moves over the screen and shows each control. It starts automatically the first time.
-- **Highlights**: a guided tour of nine easy-to-miss details, comparing the four types step by step (the PEEP made by the relief valve, dead space, where fresh gas goes during expiration, fresh gas and tidal volume, the absorbent, when the APL valve opens, how the vaporizers differ, O₂ reaching the patient when fresh gas is too low, the blower's speed and circle flow).
+- **Highlights** covers 10 topics in 32 steps. Browse topics jumps to a section. Parts opens a description without having to tap a small label.
+- **Compare at same time** pauses playback and keeps elapsed time when switching types. Exercise starts one second into piston inspiration to compare manual and mechanical ventilation. Restart scene clears tracking and absorbent changes in the current scene and pauses at zero.
+- **Link to scene** shows a copyable link with the type, mode, flow and time within the first breath (e.g. `?type=pistonMan&phase=1`). Absorbent changes are excluded. File links require the same local path. Frame capture accepts `t` from 0 to 3600 seconds.
 - **Click a part name**: names with a dotted underline zoom in on that part and explain what it does. Prev / Next follow the parts in the order the gas flows.
 - **Time bar**: press the inspiration / expiration bar to stop at that moment and see what is happening.
 - **Learn more**: the classification of anesthesia ventilators, how the four types differ, and details of absorbent use.
@@ -190,7 +202,9 @@ Example for the parent page (paste as is into a WordPress Custom HTML block):
 <iframe id="circleflowFrame" src="https://anesthesia-sims.github.io/circleflow/en/" title="CircleFlow" style="width:100%;border:0;height:800px" allowfullscreen></iframe>
 <script>window.addEventListener('message', function (e) {
   if (e.origin !== 'https://anesthesia-sims.github.io' || !Array.isArray(e.data) || e.data[0] !== 'setHeight') return;
-  document.getElementById('circleflowFrame').style.height = Math.max(400, e.data[1]) + 'px';
+  const frame = document.getElementById('circleflowFrame');
+  if (!frame || e.source !== frame.contentWindow || !Number.isFinite(e.data[1])) return;
+  frame.style.height = Math.max(400, Math.min(5000, e.data[1])) + 'px';
 });</script>
 ```
 
@@ -205,7 +219,7 @@ Python scripts draw the figures (SVG) and the particle paths; JavaScript compute
 
 To release a new version, update `VERSION`, rebuild, and tag the commit (`v1.2.10`). Add a line to the Changelog when the minor version changes. The Cloudflare Web Analytics token for counting page views is set in `build.sh` (run `CIRCLEFLOW_CF_TOKEN= ./build.sh` to build without it; if you publish a copy, use your own token or leave it empty).
 
-For each scene, `check.sh` reports that no particle leaves its tube, that rewinding reproduces the same state, the tidal volume (particles entering the alveoli per breath), and the breath at which the absorbent is used up.
+For each scene, `check.sh` reports that no particle leaves its tube, that rewinding reproduces the same state, the tidal volume (particles entering the alveoli per breath), and the breath at which the absorbent is used up. The checks include tidal particle counts, absorbent replacement, APL motion and paths across languages. Run `node tests/browser.cjs` with Playwright, Chromium and WebKit for UI checks.
 
 | File | Purpose |
 |---|---|
@@ -230,6 +244,8 @@ For each scene, `check.sh` reports that no particle leaves its tube, that rewind
 
 | Version | Date | Changes |
 |---|---|---|
+| 1.10.0-rc.2 | 2026-12-13 | Select the absorbent meter during mechanical ventilation with the blower to see orange particle counts by route. |
+| 1.10.0-rc.1 | 2026-12-13 | Corrected manual valve animation, descriptions, absorbent status and landscape tours. Added comparison, an exercise and topic navigation. |
 | 1.9 | 2026-11-08 | Added a Traditional Chinese (Taiwan) version (`zh-tw/index.html`) with Taiwanese terminology for the figure labels, controls, part explanations, scene narration and tours. The figures keep the Japanese color codes; the cylinder explanation gives Taiwan's medical cylinder colors. The Japanese page points Traditional Chinese browsers (Taiwan, Hong Kong, etc.) to this version. On narrow screens the header spacing is tightened for the three language links. 1.9.1 (Nov 8): the Traditional Chinese version names N₂O 一氧化二氮 throughout; structured data (JSON-LD) for search engines. 1.9.2 (Nov 8): when the header row does not fit (for example when embedded about 800 px wide), it now shortens the subtitle, then the language links, then the button labels, instead of cutting off Learn more and Full screen at the right |
 | 1.8 | 2026-11-08 | Added a Simplified Chinese version (`zh/index.html`): figure labels, controls, part explanations, scene narration and tours. The figures keep the Japanese color codes; the pipeline and cylinder explanations give the Chinese colors (pipelines GB 50751, cylinders GB/T 7144). The Japanese page points Chinese-language browsers to the Chinese version. 1.8.1 (Nov 8): the published pages count page views with Cloudflare Web Analytics (no cookies; noted at the bottom of the page). 1.8.2 (Nov 8): a search description and link previews for social media (a preview image for each language); a sitemap and citation metadata (`CITATION.cff`). 1.8.3 (Nov 8): metadata for archiving on Zenodo (`.zenodo.json`) and a search engine verification tag |
 | 1.7 | 2026-11-05 | Two additions suggested by Dr. Go Hirabayashi. (1) The absorber bypass on the bellows figure: a channel around the absorber found on some machines, drawn with its valve and opened or closed with the Bypass button; while open, particles skip the absorbent and CO₂ returns to the patient, with a red warning chip, and rewinding reproduces the same timing. 1.7.1: the button and the Highlights step were dropped; the bypass is drawn closed and explained only (25 steps). 1.7.2: the auxiliary air valve (vacuum relief) was added to the blower figure, the short-of-gas section now says both piston and blower open it, and the text notes that machines of all four types can change the absorbent during ventilation (bypass on GE, Mindray and Flow-i; the CLIC adapter on Dräger). 1.7.3: the Highlights tour was rebuilt into 32 steps, opening with how each of the four types delivers gas, adding a step on changing the absorbent without stopping ventilation, and closing with what happens on each type when the circuit runs short of gas (including the auxiliary air valve on the piston and blower types); the blower overlap in the vaporizer steps was tidied. 1.7.4: in the Highlights step on changing the absorbent, the bypass valve now opens on the second breath and closes on the fourth (low flow, normal speed); the plug turns, particles take the bypass and CO₂ reaches the inspiratory side. The timing is booked in simulation time and erased when the step is left. (2) A Learn more section on what happens when the circuit runs short of gas (the bellows fails to rise and the circuit is refilled with the flush during expiration; on the piston and blower types the bag goes flat; the reflector type is easy to miss) and a paragraph on the bypass in the absorbent section, plus the cautions in the bellows and reservoir bag explanations. 1.7.5 (Nov 7): when embedded in an iframe, the page reports its content height to the parent with `postMessage(['setHeight', px])` and no longer sizes its width from the window height (for embedding in the University of Tokyo anesthesiology site). 1.7.6 (Nov 7): on the blower type, the inspiratory valve stays slightly open during expiration in mechanical ventilation because of the circulating flow, and particles pass under the disc (it opens wider during inspiration). 1.7.7 (Nov 8): the English explanations of the pipeline and cylinders now note that gas color codes differ by country, with the ISO and US colors |
@@ -307,7 +323,9 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 为了方便初学者，画面上只放图和操作，说明在需要时叠加显示。
 
 - **使用说明**：点击“使用说明”按钮（或按 <kbd>?</kbd> 键），画面上会有手指移动，依次演示操作。第一次打开时会自动显示
-- **看点**：介绍 9 个平时不易注意、但了解后能加深对回路理解的细节，并切换类型进行比较（溢气阀形成的 PEEP、死腔、呼气期间新鲜气体的去向、吸气期间的新鲜气体与潮气量、吸收剂、APL 阀开启的顺序、蒸发器的区别、不足时 O₂ 到达患者、鼓风机的转速与循环气流）。
+- **看点**包含 10 个主题、32 步。可按主题查看，也可从部件列表打开说明。
+- **在同一时刻比较**会暂停播放并在切换类型时保留时间。观察练习从活塞式吸气第 1 秒开始，比较机械通气和手动通气。重新开始此场景可清除当前场景的追踪和吸收剂更换记录，在 0 秒暂停。
+- **场景链接**可复制类型、通气方式、流量和第一次呼吸内的时刻（如 `?type=pistonMan&phase=1`），不含更换记录。本地链接需要相同的文件路径。截帧参数 `t` 的范围为 0 至 3600 秒。
 - **点击部件名称**：点击带点状下划线的名称，会放大该部件并简要说明其作用。可用“上一个・下一个”按气体流动的顺序浏览部件
 - **时间条**：点击吸气、呼气的时间条，会停在该时刻并说明此时发生的情况
 - **详细说明**：呼吸机的分类与 4 种类型的比较、吸收剂消耗的详细说明
@@ -325,7 +343,9 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 <iframe id="circleflowFrame" src="https://anesthesia-sims.github.io/circleflow/zh/" title="CircleFlow" style="width:100%;border:0;height:800px" allowfullscreen></iframe>
 <script>window.addEventListener('message', function (e) {
   if (e.origin !== 'https://anesthesia-sims.github.io' || !Array.isArray(e.data) || e.data[0] !== 'setHeight') return;
-  document.getElementById('circleflowFrame').style.height = Math.max(400, e.data[1]) + 'px';
+  const frame = document.getElementById('circleflowFrame');
+  if (!frame || e.source !== frame.contentWindow || !Number.isFinite(e.data[1])) return;
+  frame.style.height = Math.max(400, Math.min(5000, e.data[1])) + 'px';
 });</script>
 ```
 
@@ -340,7 +360,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 发布新版本时，修改 `VERSION` 后重新生成，并打上 git 标签（`v1.2.10` 的形式）。版本号第 2 位变化时，在“更新记录”中加一行。统计浏览量用的 Cloudflare Web Analytics 令牌写在 `build.sh` 中（用 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可生成不统计的版本；复制后公开时，请换成自己的令牌或留空）。
 
-`check.sh` 对每个场景显示：粒子没有跑出管道、倒回后状态相同、潮气量（每次呼吸进入肺泡的粒子数）、吸收剂用尽前的呼吸次数。
+`check.sh` 对每个场景显示：粒子没有跑出管道、倒回后状态相同、潮气量（每次呼吸进入肺泡的粒子数）、吸收剂用尽前的呼吸次数。 另检查潮气量粒子数、吸收剂更换、APL 阀和四种语言的路径。可用 Playwright（Chromium、WebKit）运行 `node tests/browser.cjs` 检查界面。
 
 | 文件 | 作用 |
 |---|---|
@@ -365,6 +385,8 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 | 版本 | 日期 | 内容 |
 |---|---|---|
+| 1.10.0-rc.2 | 2026-12-13 | 鼓风机式机械通气时，点击吸收剂用量表可查看各路径的橙色粒子数。 |
+| 1.10.0-rc.1 | 2026-12-13 | 修正手动通气的阀门动画、说明、吸收剂显示和横屏导览。新增比较、观察练习和主题选择。 |
 | 1.9 | 2026-11-08 | 新增中文（繁体・台湾）版（`zh-tw/index.html`）：图中文字、画面、部件说明、场景说明和导览使用台湾用语。图的识别色保留日本的颜色，在气瓶说明中写明台湾医用气瓶的颜色。浏览器语言为繁体中文（台湾、香港等）时，日文版会介绍繁体中文版。窄屏时因语言链接增至 3 个而缩小了标题栏的间距。1.9.1（11-08）：繁体中文版中 N₂O 的名称统一为“一氧化二氮”，并加入供搜索引擎使用的结构化数据（JSON-LD）。1.9.2（11-08）：以约 800 px 宽嵌入其他网页等情况下，顶部一栏右端（“详细说明”“全屏”）会被截断；现在放不下时依次缩短副标题、语言链接和按钮文字 |
 | 1.8 | 2026-11-08 | 新增中文（简体）版（`zh/index.html`）：图中文字、画面、部件说明、场景说明和导览。图的识别色保留日本的颜色，在中心供气和气瓶的说明中写明中国的颜色（管道 GB 50751，气瓶 GB/T 7144）。浏览器语言为中文时，日文版会介绍中文版。1.8.1（11-08）：公开页面使用 Cloudflare Web Analytics 统计浏览量（不使用 cookie，在页面底部注明）。1.8.2（11-08）：加入搜索结果的说明和在社交媒体分享链接时的预览（每种语言一张预览图），新增站点地图和引用信息（`CITATION.cff`）。1.8.3（11-08）：新增用于在 Zenodo 存档的元数据（`.zenodo.json`）和搜索引擎的所有权验证标签 |
 | 1.7 | 2026-11-05 | 根据平林刚医生的建议新增两项。①吸收罐旁路（风箱式的图。把部分机型具有的绕行通路连同旋塞一起画出，用“旁路”按钮开闭。打开后粒子不经过吸收剂，CO₂ 回到患者，工作中用红色标签提示。倒回后也在相同时刻开闭）。1.7.1：根据作者的判断取消按钮和“看点”中的步骤，只在图中以关闭状态画出并加以说明（25 步）。1.7.2：在鼓风机式的图中补画外部空气进气阀（防负压），“回路气体不足时”改为活塞式和鼓风机式都会打开该阀。补充说明 4 种类型都有可在通气中更换吸收剂的机型（GE・Mindray・Flow-i 的旁路，Dräger 的 CLIC 适配器）。1.7.3：把“看点”重组为 32 步，开头加入“送气的机制”（4 种类型），吸收剂一节加入“不停止通气更换吸收剂”，最后加入“回路气体不足时”（4 种类型，包括活塞式和鼓风机式的外部空气进气阀），并整理蒸发器步骤中鼓风机式的重复。1.7.4：在“看点”的“不停止通气更换吸收剂”一步中，旁路阀在第 2 次呼吸打开、第 4 次呼吸关闭（低流量・等速。旋塞转动，粒子经绕行通路，CO₂ 到达吸气侧。按模拟时间预约，离开该步时连同记录一起清除）。②“详细说明”中加入“回路气体不足时”一节（风箱升不起来・呼气相快速充氧，活塞式和鼓风机式的储气囊瘪下，容量反射器式不易察觉），吸收剂一节加入旁路的段落。风箱和储气囊的说明中也补充了注意点。1.7.5（11-07）：嵌入其他页面的 iframe 时，用 `postMessage(['setHeight', px])` 把内容高度通知父页面，不再根据画面高度决定宽度（用于嵌入东京大学麻醉科的网站）。1.7.6（11-07）：鼓风机式的吸气阀在机械通气的呼气期间也因循环气流而稍微开启，粒子从阀片下方穿过（吸气期间开得更大）。1.7.7（11-08）：英文版的中心供气和气瓶说明中加入气体识别色因国家而异（ISO 和美国的例子） |
@@ -442,7 +464,9 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 為了方便初學者，畫面上只放圖與操作，說明在需要時才疊加顯示。
 
 - **使用說明**：點選「使用說明」按鈕（或按 <kbd>?</kbd> 鍵），畫面上會有手指移動，依序示範操作。第一次開啟時會自動顯示
-- **重點**：介紹 9 個平時不易注意、但了解後能加深對迴路理解的細節，並切換類型進行比較（洩壓閥形成的 PEEP、死腔、吐氣期間新鮮氣體的去向、吸氣期間的新鮮氣體與潮氣容積、吸收劑、APL 閥開啟的順序、揮發器的差異、不足時 O₂ 到達病人、鼓風機的轉速與循環氣流）。
+- **重點**包含 10 個主題、32 步。可依主題查看，也可從零件清單開啟說明。
+- **在同一時刻比較**會暫停播放並在切換類型時保留時間。觀察練習從活塞式吸氣第 1 秒開始，比較機械通氣與手動通氣。重新開始此情境可清除目前情境的追蹤與吸收劑更換紀錄，在 0 秒暫停。
+- **情境連結**可複製類型、通氣方式、流量與第一次呼吸內的時刻（如 `?type=pistonMan&phase=1`），不含更換紀錄。本機連結需要相同的檔案路徑。擷取畫面參數 `t` 的範圍為 0 至 3600 秒。
 - **點選部件名稱**：點選帶有點狀底線的名稱，會放大該部件並簡要說明其作用。可用「上一個・下一個」依氣體流動的順序瀏覽部件
 - **時間軸**：點選吸氣、吐氣的時間軸，會停在該時刻並說明此時發生的情況
 - **詳細說明**：呼吸器的分類與 4 種類型的比較、吸收劑消耗的詳細說明
@@ -460,7 +484,9 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 <iframe id="circleflowFrame" src="https://anesthesia-sims.github.io/circleflow/zh-tw/" title="CircleFlow" style="width:100%;border:0;height:800px" allowfullscreen></iframe>
 <script>window.addEventListener('message', function (e) {
   if (e.origin !== 'https://anesthesia-sims.github.io' || !Array.isArray(e.data) || e.data[0] !== 'setHeight') return;
-  document.getElementById('circleflowFrame').style.height = Math.max(400, e.data[1]) + 'px';
+  const frame = document.getElementById('circleflowFrame');
+  if (!frame || e.source !== frame.contentWindow || !Number.isFinite(e.data[1])) return;
+  frame.style.height = Math.max(400, Math.min(5000, e.data[1])) + 'px';
 });</script>
 ```
 
@@ -475,7 +501,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 發布新版本時，修改 `VERSION` 後重新產生，並加上 git 標籤（`v1.2.10` 的形式）。版本號第 2 位變動時，在「更新紀錄」中加一列。統計瀏覽量用的 Cloudflare Web Analytics 權杖寫在 `build.sh` 中（以 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可產生不統計的版本；複製後公開時，請換成自己的權杖或留空）。
 
-`check.sh` 會對每個情境顯示：粒子沒有跑出管路、倒轉後狀態相同、潮氣容積（每次呼吸進入肺泡的粒子數）、吸收劑耗盡前的呼吸次數。
+`check.sh` 會對每個情境顯示：粒子沒有跑出管路、倒轉後狀態相同、潮氣容積（每次呼吸進入肺泡的粒子數）、吸收劑耗盡前的呼吸次數。 另檢查潮氣容積粒子數、吸收劑更換、APL 閥與四種語言的路徑。可用 Playwright（Chromium、WebKit）執行 `node tests/browser.cjs` 檢查介面。
 
 | 檔案 | 作用 |
 |---|---|
@@ -500,6 +526,8 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 | 版本 | 日期 | 內容 |
 |---|---|---|
+| 1.10.0-rc.2 | 2026-12-13 | 鼓風機式機械通氣時，點選吸收劑用量表可查看各路徑的橙色粒子數。 |
+| 1.10.0-rc.1 | 2026-12-13 | 修正手動通氣的閥門動畫、說明、吸收劑顯示和橫向導覽。新增比較、觀察練習與主題選擇。 |
 | 1.9 | 2026-11-08 | 新增中文（繁體・臺灣）版（`zh-tw/index.html`）：圖中文字、畫面、部件說明、情境說明與導覽使用臺灣用語。圖的識別色保留日本的顏色，在鋼瓶說明中寫明臺灣醫用鋼瓶的顏色。瀏覽器語言為繁體中文（臺灣、香港等）時，日文版會介紹繁體中文版。窄螢幕時因語言連結增為 3 個而縮小了標題列的間距。1.9.1（11-08）：繁體中文版中 N₂O 的名稱統一為「一氧化二氮」，並加入供搜尋引擎使用的結構化資料（JSON-LD）。1.9.2（11-08）：以約 800 px 寬嵌入其他網頁等情況下，頂端一列右端（「詳細說明」「全螢幕」）會被截斷；現在放不下時依序縮短副標題、語言連結與按鈕文字 |
 | 1.8 | 2026-11-08 | 新增中文（簡體）版（`zh/index.html`）：圖中文字、畫面、部件說明、情境說明與導覽。圖的識別色保留日本的顏色，在中央管路與鋼瓶的說明中寫明中國大陸的顏色（管路 GB 50751，鋼瓶 GB/T 7144）。瀏覽器語言為中文時，日文版會介紹中文版。1.8.1（11-08）：公開頁面使用 Cloudflare Web Analytics 統計瀏覽量（不使用 cookie，在頁面底部註明）。1.8.2（11-08）：加入搜尋結果的說明與在社群媒體分享連結時的預覽（每種語言一張預覽圖），新增網站地圖與引用資訊（`CITATION.cff`）。1.8.3（11-08）：新增用於在 Zenodo 典藏的中繼資料（`.zenodo.json`）與搜尋引擎的擁有權驗證標籤 |
 | 1.7 | 2026-11-05 | 依平林剛醫師的建議新增兩項。①吸收罐旁路（風箱式的圖。把部分機型具有的繞行通路連同閥栓一起畫出，以「旁路」按鈕開關。開啟後粒子不經過吸收劑，CO₂ 回到病人，作用中以紅色標籤提示。倒轉後也在相同時刻開關）。1.7.1：依作者的判斷取消按鈕與「重點」中的步驟，只在圖中以關閉狀態畫出並加以說明（25 步）。1.7.2：在鼓風機式的圖中補畫外氣進氣閥（防負壓），「迴路氣體不足時」改為活塞式與鼓風機式都會開啟該閥。補充說明 4 種類型都有可在通氣中更換吸收劑的機型（GE・Mindray・Flow-i 的旁路，Dräger 的 CLIC 轉接器）。1.7.3：把「重點」重組為 32 步，開頭加入「送氣的機制」（4 種類型），吸收劑一節加入「不中斷通氣更換吸收劑」，最後加入「迴路氣體不足時」（4 種類型，包括活塞式與鼓風機式的外氣進氣閥），並整理揮發器步驟中鼓風機式的重複。1.7.4：在「重點」的「不中斷通氣更換吸收劑」一步中，旁路閥在第 2 次呼吸開啟、第 4 次呼吸關閉（低流量・等速。閥栓轉動，粒子經繞行通路，CO₂ 到達吸氣側。依模擬時間預約，離開該步時連同紀錄一併清除）。②「詳細說明」中加入「迴路氣體不足時」一節（風箱升不上來・吐氣相快速充氧，活塞式與鼓風機式的呼吸袋癟下，容積反射器式不易察覺），吸收劑一節加入旁路的段落。風箱與呼吸袋的說明中也補充了注意事項。1.7.5（11-07）：嵌入其他頁面的 iframe 時，以 `postMessage(['setHeight', px])` 把內容高度通知父頁面，不再依畫面高度決定寬度（用於嵌入東京大學麻醉科的網站）。1.7.6（11-07）：鼓風機式的吸氣閥在機械通氣的吐氣期間也因循環氣流而稍微開啟，粒子從閥片下方穿過（吸氣期間開得更大）。1.7.7（11-08）：英文版的中央管路與鋼瓶說明中加入氣體識別色因國家而異（ISO 與美國的例子） |

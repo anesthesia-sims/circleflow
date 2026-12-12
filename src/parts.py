@@ -232,3 +232,20 @@ def bronchus(lx, frac0, frac1, hil, lobe_t):
     """気管分岐部から肺葉の入口へ向かう気管支の軸線上の 2 点（frac は軸線の長さに対する割合。1 ＝ 肺葉の壁の少し奥）。hil は気管分岐部、lobe_t は肺葉の上端 y"""
     ex, ey = lx - hil[0], (lobe_t + 3) - hil[1]
     return (hil[0] + ex * frac0, hil[1] + ey * frac0, hil[0] + ex * frac1, hil[1] + ey * frac1)
+
+def apl_plate(x, y, opens):
+    """APL 弁板とばね。単体SVGでは予定時刻、操作ページの用手換気では実際の排出イベントで駆動。"""
+    def motion(kind, start, end):
+        if opens is None:
+            return ""
+        t = opens / CYC
+        times = f"0;{t:.5f};{t + 0.01:.5f};0.99;1"
+        return (f'<animateTransform attributeName="transform" type="{kind}" '
+                f'values="{start};{start};{end};{end};{start}" keyTimes="{times}" dur="{CYC}s" repeatCount="indefinite"/>')
+
+    add('<g class="aplPlate">' + motion("translate", "0 0", "0 6"))
+    add(f'<rect x="{x-8.5}" y="{y+16.5}" width="17" height="3.5" rx="1" fill="{B}" stroke="{K}" stroke-width="1.2"/></g>')
+    add(f'<g transform="translate({x},{y+44})"><g class="aplSpring">' + motion("scale", "1 1", "1 0.75"))
+    points = " ".join(f"L {6 if k % 2 else -6},{-24 + k * 4}" for k in range(1, 6))
+    add(f'<path d="M 0,-24 {points} L 0,0" fill="none" stroke="{K}" stroke-width="1.5" '
+        'stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g></g>')

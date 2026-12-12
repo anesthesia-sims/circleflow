@@ -11,15 +11,21 @@ import sys
 JS = r"""
 const fs = require("fs");
 const html = fs.readFileSync(process.argv[1], "utf8");
-const grab = re => { const m = html.match(re); if (!m) throw new Error("not found " + re); return m[0]; };
-const ev = (src, name) => eval("(" + src.replace(new RegExp("^const " + name + " = "), "").replace(/;$/, "") + ")");
-const out = {
-  TERMS: ev(grab(/const TERMS = \{[\s\S]*?\n\};/), "TERMS"),
-  TERM_ORDER: ev(grab(/const TERM_ORDER = \[[\s\S]*?\];/), "TERM_ORDER"),
-  PHASES: ev(grab(/const L = \{[\s\S]*?\n\};/), "L").phases,          // 場面の説明と使い切りの文は L の中（2026-11-04：ページの構造に合わせた）
-  exh: ev(grab(/const L = \{[\s\S]*?\n\};/), "L").exhausted,
-  steps: [...grab(/const STEPS_HELP = \[[\s\S]*?\n    \];/).matchAll(/txt: '([^']+)'/g)].map(m => m[1].replace(/<[^>]+>/g, "")),
-};
+// ビルド済みページの言語別の文を取得。操作用コードは実行しない。
+const start = html.indexOf("const TERMS = {");
+const end = html.indexOf("const LESSON = ", start);
+if (start < 0 || end < 0) throw new Error("CircleFlow UI data not found");
+const {TERMS, TERM_ORDER, L} = Function(html.slice(start, end) + "\nreturn {TERMS, TERM_ORDER, L};")();
+const out = {TERMS, TERM_ORDER, PHASES: L.phases, exh:L.exhausted, manual:L.manualDecouple,
+             steps:L.steps.map(s => s.replace(/<[^>]+>/g,"")), hl:L.hl};
+for (const tm of Object.values(TERMS)) { tm.words=[]; tm.families=[]; }
+for (const [,family,svg] of html.matchAll(/id="fig-([a-z]+)[^"]*"[^>]*>([\s\S]*?)<\/svg>/g)) {
+  for (const [,id,label] of svg.matchAll(/<text data-part="(\w+)"[^>]*>([^<]+)<\/text>/g)) {
+    const tm = TERMS[id];
+    if (!tm.words.includes(label)) tm.words.push(label);
+    if (!tm.families.includes(family)) tm.families.push(family);
+  }
+}
 console.log(JSON.stringify(out));
 """
 
@@ -61,7 +67,7 @@ def main(page, out):
           "部品の名前（図の中で点線の下線が付いた文字）をクリックすると、その部品へ拡大して出る文です。「前へ・次へ」もこの順に回ります。\n"]
     for k in order:
         t = T[k]
-        fams = [FAM[f] for f in FAM if t["rect"] and t["rect"].get(f)]
+        fams = [FAM[f] for f in FAM if f in t["families"]]
         L.append(f"### 2-{num[k]}. {t['name']}\n")
         L.append(f"- 出る図：{'・'.join(fams)}　／　押せる文字：{'、'.join('「' + w + '」' for w in t['words'])}")
         if isinstance(t["text"], str):
@@ -70,25 +76,28 @@ def main(page, out):
             for f in FAM:
                 if f in t["text"]:
                     L.append(f"\n**{FAM[f]}**\n\n> {t['text'][f]}\n")
+        if k == "decouple":
+            L.append(f"\n**用手換気**\n\n> {d['manual']}\n")
         if k in FLAG:
             L.append(f"- ⚠ {FLAG[k]}")
         L.append("- □ 確認　修正：\n")
     L += ["## 3. 粒の凡例と、吸収剤を使い切ったとき\n",
           "### 3-1. ガスの粒（図の下の凡例「CO₂ を含まないガス」「CO₂ を含むガス」を押したとき）\n",
           f"> {T['particles']['text']}\n\n- □ 確認　修正：\n",
-          "### 3-2. 吸収剤を使い切ったとき（「使い切り」になったメーターを押したとき。場面により 2 通り）\n",
-          f"**吸気側に CO₂ が戻っている場面**\n\n> {d['exh'][0]}\n",
-          f"**吸気側にほとんど戻らない場面**\n\n> {d['exh'][1]}\n\n- □ 確認　修正：\n",
+          "### 3-2. 吸収剤を使い切ったとき（現在の粒数は画面で更新）\n",
+          f"> {d['exh']}\n\n- □ 確認　修正：\n",
           "## 4. 場面の説明（吸気・呼気のバーを押して止めたとき）\n"]
     for k in SCENE:
         L.append(f"### 4. {SCENE[k]}\n")
         L += [f"- **{lab}**（{a:g}〜{b:g} 秒）：{txt}" for lab, a, b, kind, txt in d["PHASES"][k]]
         L.append("- □ 確認　修正：\n")
-    L += ["## 5. 使い方（ツアー）の 9 段階\n", "「使い方」ボタンで、指が操作する場所へ動きながら出る文です。\n"]
+    L += ["## 5. 使い方（ツアー）の 10 段階\n", "「使い方」ボタンで、指が操作する場所へ動きながら出る文です。\n"]
     L += [f"{i}. {s}" for i, s in enumerate(d["steps"], 1)]
-    L += ["\n- □ 確認　修正：\n", "## 6. この一覧に入れていない文\n",
-          "- 「くわしく」の中の説明（3 つの方式の比較表・設計の考え方・用手換気・吸収剤）",
-          "- 図の中の部品の名前と、動画用の字幕（`?t=` で開いたコマに出る 1 行）：生成スクリプト `src/figure_bellows.py`・`src/figure_piston.py`・`src/figure_reflector.py` にあります"]
+    L += ["## 6. 見どころ\n"]
+    L += [f"{i}. **{title}（{scene}）** {msg}" for i,(title,scene,msg) in enumerate(d["hl"],1)]
+    L += ["\n- □ 確認　修正：\n", "## 7. この一覧に入れていない文\n",
+          "- 「くわしく」の中の説明（4 つの方式の比較表・設計の考え方・用手換気・吸収剤）",
+          "- 図の中の部品の名前と、動画用の字幕（`?t=` で開いたコマに出る 1 行）：生成スクリプト `src/figure_bellows.py`・`src/figure_piston.py`・`src/figure_reflector.py`・`src/figure_blower.py` にあります"]
     open(out, "w", encoding="utf-8").write("\n".join(L) + "\n")
 
 

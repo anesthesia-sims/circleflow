@@ -8,7 +8,8 @@ MAIN_JS = r"""
   const CYC = 6.0, NS = 'http://www.w3.org/2000/svg';
   const PHASES = L.phases;
 
-  const TYPES = ['bellows', 'bellowsLow', 'bellowsMan', 'bellowsLowMan', 'piston', 'pistonLow', 'pistonMan', 'pistonLowMan', 'reflector', 'reflectorLow', 'reflectorShort', 'reflectorMan', 'reflectorLowMan', 'blower', 'blowerLow', 'blowerMan', 'blowerLowMan'];
+  const TYPES = Object.keys(window.SCENE_GEO);
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const $ = id => document.getElementById(id);
   const figs = {};
   for (const k of TYPES) figs[k] = document.querySelector('#fig-' + k + ' svg');
@@ -24,12 +25,15 @@ MAIN_JS = r"""
   // 拡大縮小で動かす部品（呼吸バッグ・ばね・ベローズ）は線の太さを画面の画素で固定している（vector-effect）。そのままだと図を縮めても
   // 線が細くならず、狭い画面で太く黒い塊に見えるので、図の縮尺を掛ける（2026-11-04）
   const fitStroke = s => { const m = s.getScreenCTM(); if (m && m.a > 0) s.style.setProperty('--vs', m.a.toFixed(4)); };
-  const strokeRO = new ResizeObserver(es => es.forEach(e => fitStroke(e.target)));
+  const strokeRO = new ResizeObserver(es => requestAnimationFrame(() => es.forEach(e => fitStroke(e.target))));
   for (const s of Object.values(figs)) {
     s.querySelectorAll('[vector-effect="non-scaling-stroke"]').forEach(el => { el.style.strokeWidth = `calc(${el.getAttribute('stroke-width')}px * var(--vs, 1))`; });
     strokeRO.observe(s);
   }
   const q = new URLSearchParams(location.search);
+  // 撮影用の指定は最長1時間分。範囲外は通常の操作ページを開く。
+  const capture = Number(q.get('t'));
+  if (!Number.isFinite(capture) || capture < 0 || capture > 3600 || !q.get('t')?.trim()) q.delete('t');
   const BASE = {}, vbCur = {};                                   // 図ごとのもとの表示範囲と、いまの表示範囲（拡大用）
   for (const k of TYPES) {
     const s = figs[k], vb = s.viewBox.baseVal;
@@ -49,30 +53,44 @@ MAIN_JS = r"""
   const homeVB = k => range === 'custom' && userVB ? userVB.slice() : (RANGES[range] || RANGES.all)(k);
   const sameVB = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 0.5);
 
-  // 粒：実行時シミュレーション。8 つの場面はそれぞれ独立に動く（初めて表示するときに作る）
+  // 粒：実行時シミュレーション。17 の場面はそれぞれ独立に動く（初めて表示するときに作る）
   const sims = {}, layers = {};
   for (const k of TYPES) layers[k] = figs[k].querySelector('g[id^="particles"]');
   const getSim = k => (sims[k] = sims[k] || (family(k) === 'piston' ? new PistonSim(window.SCENE_GEO[k], 7) : family(k) === 'reflector' ? new ReflectorSim(window.SCENE_GEO[k], 7) : family(k) === 'blower' ? new BlowerSim(window.SCENE_GEO[k], 7) : new BellowsSim(window.SCENE_GEO[k], 7)));
   let sim = null, layer = null;
-  const drawSim = tt => { sim.seek(tt); sim.render(layer); if (sim.tubeD && sim.tubeD.bypass) figs[type].classList.toggle('bypOpen', !!sim.bypass); };   // バイパス弁の栓は粒の道と同じ時刻で回す（1.7.4）
+  const valves = {};
+  for (const k of TYPES.filter(k => k.endsWith('Man'))) {
+    const plate = figs[k].querySelector('.aplPlate'), spring = figs[k].querySelector('.aplSpring');
+    // 単体SVGの周期アニメーションを、実際の排出時刻に連動した表示に置き換える。
+    for (const g of [plate, spring]) g.querySelector('animateTransform').remove();
+    valves[k] = { plate, spring, last: -1 };
+  }
+  const drawValve = () => {
+    const v = valves[type];
+    if (!v) return;
+    const lift = sim.aplLift();
+    if (v.last === lift) return;
+    v.last = lift;
+    v.plate.setAttribute('transform', 'translate(0 ' + 6 * lift + ')');
+    v.spring.setAttribute('transform', 'scale(1 ' + (1 - 0.25 * lift) + ')');
+  };
+  const drawSim = tt => { sim.seek(tt); sim.render(layer); drawValve(); if (sim.tubeD && sim.tubeD.bypass) figs[type].classList.toggle('bypOpen', !!sim.bypass); };   // バイパス弁の栓は粒の道と同じ時刻で回す（1.7.4）
 
   if (q.has('t')) {                     // コマ撮り用：指定時刻で止める
     document.body.classList.add('cap');
     sim = getSim(type); layer = layers[type];
     for (const k of TYPES) $('fig-' + k).hidden = k !== type;
-    const tt = parseFloat(q.get('t'));
+    const tt = capture;
     figs[type].setCurrentTime(tt);
     drawSim(tt);
     return;
   }
 
   // ---------- 部品の名前：クリックで拡大して解説 ----------
-  const WORD = {};
-  for (const [id, tm] of Object.entries(TERMS)) for (const w of tm.words) WORD[w] = id;
   const rectOf = (id, tp) => TERMS[id].rect ? TERMS[id].rect[family(tp)] || (family(tp) === 'reflector' ? TERMS[id].rect.bellows : family(tp) === 'blower' ? TERMS[id].rect.piston : null) || null : null;   // リフレクタ式の図はベローズ式、ブロワ式の図はピストン式と同じ配置なので、範囲がなければそちらを使う
   for (const k of TYPES) figs[k].querySelectorAll('text').forEach(el => {
     if (el.closest('.svgcap') || el.closest('.svgnote')) return;
-    const id = WORD[el.textContent.trim()];
+    const id = el.dataset.part;
     if (!id || (TERMS[id].rect && !rectOf(id, k))) return;
     el.classList.add('term'); el.dataset.term = id;
   });
@@ -106,13 +124,22 @@ MAIN_JS = r"""
   const setHole = (k, r) => { holeCur[k] = r; dims[k].setAttribute('d', r ? holePath(r, 'M-6000,-6000 H8000 V8000 H-6000 Z') : 'M-6000,-6000 H8000 V8000 H-6000 Z'); };
   const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
   const lerp = (a, b, e) => a.map((v, i) => v + (b[i] - v) * e);
+  let raf = null;
+  const requestDraw = () => {
+    if (raf === null && !document.hidden) raf = requestAnimationFrame(frame);
+  };
   let tw = null;                                                  // 拡大・縮小の動き（frame の中で進める）
   const tween = (k, toVB, toHole, toOp, ms = 600) => {
+    requestDraw();
+    if (reduceMotion.matches) {
+      tw = null; setVB(k, toVB); setHole(k, toHole); dims[k].setAttribute('fill-opacity', toOp);
+      return;
+    }
     const fromVB = vbCur[k].slice(), op0 = parseFloat(dims[k].getAttribute('fill-opacity'));
     const fromHole = holeCur[k] && op0 > 0.01 ? holeCur[k].slice() : toHole;
     const t0 = performance.now();
     tw = { k, step: now => {
-      const u = Math.min(1, (now - t0) / ms), e = ease(u);
+      const u = Math.max(0, Math.min(1, (now - t0) / ms)), e = ease(u);
       setVB(k, lerp(fromVB, toVB, e));
       setHole(k, toHole ? lerp(fromHole || toHole, toHole, e) : holeCur[k]);
       dims[k].setAttribute('fill-opacity', (op0 + (toOp - op0) * e).toFixed(3));
@@ -129,32 +156,41 @@ MAIN_JS = r"""
     return [(r[0] + r[2]) / 2 - vw / 2, (r[1] + r[3]) / 2 - vh * (1 - c) / 2, vw, vh];
   };
   let focus = null;                                               // {kind:'term', id} または {kind:'phase'}
-  let exhaustedMsg = '';
-  const textOf = id => { if (id === 'exhausted') return exhaustedMsg; const t = TERMS[id].text; return typeof t === 'string' ? t : (t[family(type)] ?? t.piston ?? t.bellows); };   // 方式の文がなければピストン式・ベローズ式の文（ブロワ式は多くの部品をピストン式と共有）
+  const textOf = id => {
+    if (id === 'exhausted') return L.exhausted;
+    if (id === 'decouple' && man) return L.manualDecouple;
+    const text = TERMS[id].text;
+    return typeof text === 'string' ? text : (text[family(type)] ?? text.piston ?? text.bellows);
+  };   // 方式の文がなければピストン式・ベローズ式の文（ブロワ式は多くの部品をピストン式と共有）
   const termsHere = () => TERM_ORDER.filter(id => figs[type].querySelector(`text[data-term="${id}"]`));
   const openTerm = id => {
     focus = { kind: 'term', id };
     cardTtl.textContent = TERMS[id].name; cardTxt.textContent = textOf(id);
     cardNav.hidden = !termsHere().includes(id);
-    card.classList.add('show');
+    if (id === 'exhausted' || (id === 'absorber' && sim.routes)) {
+      cardTxt.append(' ', document.createElement('span'));
+      cardTxt.lastChild.setAttribute('aria-live', 'off');
+      updateCount();
+    }
+    card.inert = false; card.classList.add('show');
     const r = rectOf(id, type);
     if (r) tween(type, targetVB(type, r), [r[0] - 12, r[1] - 12, r[2] + 12, r[3] + 12], 0.5);
     else tween(type, homeVB(type), null, 0);
   };
   const openPhase = ph => {
-    focus = { kind: 'phase' };
+    focus = { kind: 'phase', ph };
     cardTtl.innerHTML = `<span class="ph ${ph[3]}">${ph[0]}</span>${L.now}`;
     cardTxt.textContent = ph[4]; cardNav.hidden = true;
-    card.classList.add('show');
+    card.inert = false; card.classList.add('show');
     tween(type, homeVB(type), null, 0);
   };
   const closeCard = () => {
     if (!focus) return;
-    focus = null; card.classList.remove('show');
+    focus = null; card.inert = true; card.classList.remove('show');
     tween(type, homeVB(type), null, 0);
   };
   const closeCardNow = k => {                                      // 場面を切り替えるとき：動きなしで戻す
-    focus = null; card.classList.remove('show'); tw = null;
+    focus = null; card.inert = true; card.classList.remove('show'); tw = null;
     setVB(k, homeVB(k)); dims[k].setAttribute('fill-opacity', '0'); setHole(k, null);
   };
   const stepTerm = d => {
@@ -172,12 +208,24 @@ MAIN_JS = r"""
   const updateAbs = tt => {
     const u = sim.absUsed();
     absBar.style.width = (u * 100).toFixed(1) + '%';
-    absEl.textContent = L.breath(Math.floor(tt / CYC) + 1);
-    const ni = sim.inspCO2(), used = u >= 0.999;
+    const breath = L.breath(Math.floor(tt / CYC) + 1);
+    if (absEl.textContent !== breath) absEl.textContent = breath;
+    const used = u >= 0.999;
     absOut = used;
     const pt = used ? L.usedUp : Math.round(u * 100) + '%';
     if (absPct.textContent !== pt) { absPct.textContent = pt; absMeter.classList.toggle('out', used); }
-    exhaustedMsg = ni > 0 ? L.exhausted[0] : L.exhausted[1];
+    if (focus?.id === 'exhausted') {
+      if (used) updateCount(); else closeCard();
+    } else if (focus?.id === 'absorber' && sim.routes) updateCount();
+  };
+  const updateCount = () => {
+    let msg = focus.id === 'exhausted' ? LESSON.count.replace('{n}', sim.inspCO2()) : '';
+    if (sim.routes) {
+      const totals = LESSON.routes.replace(/\{(bag|turn|direct)\}/g, (_, k) => sim.routes[k]);
+      msg += (msg ? '\n' : '') + totals;
+      cardTxt.lastChild.className = 'routeCount';
+    }
+    if (cardTxt.lastChild.textContent !== msg) cardTxt.lastChild.textContent = msg;
   };
   absMeter.onclick = () => openTerm(absOut ? 'exhausted' : 'absorber');
 
@@ -196,7 +244,9 @@ MAIN_JS = r"""
   const phaseAt = c => PHASES[type].find(([, a, e]) => c >= a && c < e) || PHASES[type][0];
 
   const show = tp => {
-    if (focus) closeCardNow(type);
+    closeCardNow(type);
+    $('shareBox').hidden = true;
+    requestDraw();
     type = tp;
     sim = getSim(tp); layer = layers[tp]; flow = tp.includes('Short') ? 'short' : tp.includes('Low') ? 'low' : 'high'; man = tp.endsWith('Man');
     for (const k of Object.keys(figs)) $('fig-' + k).hidden = k !== tp;
@@ -210,6 +260,15 @@ MAIN_JS = r"""
       $('ventCycle').querySelector('b').textContent = document.querySelector('[data-vent].on').textContent.replace(/\s*\(.*\)$/, '');   // 英語の Manual (bag) は括弧を省く
       $('flowCycle').querySelector('b').textContent = document.querySelector('[data-flow].on').textContent;
     }
+    for (const b of document.querySelectorAll('#typeSeg button')) {
+      const on = b.classList.contains('on');
+      b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+    }
+    for (const b of document.querySelectorAll('[data-vent],[data-flow]')) b.setAttribute('aria-pressed', b.classList.contains('on'));
+    const menu = $('parts');
+    menu.replaceChildren(new Option(LESSON.parts, ''));
+    for (const id of ['particles', ...termsHere()]) menu.add(new Option(TERMS[id].name, id));
+    if (family(tp) !== 'piston') setPractice(false);
     buildTimeline(tp);
     underline(tp);
     document.documentElement.style.setProperty('--ar', (BASE[tp][2] / BASE[tp][3]).toFixed(4));
@@ -220,7 +279,9 @@ MAIN_JS = r"""
   const ICON_PAUSE = '<svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.6" height="12" fill="#fff"/><rect x="9.4" y="2" width="3.6" height="12" fill="#fff"/></svg>';
   const ICON_PLAY = '<svg viewBox="0 0 16 16"><path d="M4 2 L14 8 L4 14 Z" fill="#fff"/></svg>';
   const setPlaying = p => {
+    if (p !== playing) last = null;
     playing = p;
+    requestDraw();
     playBtn.innerHTML = p ? ICON_PAUSE : ICON_PLAY;
     playBtn.setAttribute('aria-label', p ? L.pause : L.play);
     if (p && focus && focus.kind === 'phase') closeCard();
@@ -231,20 +292,30 @@ MAIN_JS = r"""
     if (chip.hidden === !!p) chip.hidden = !p;
     if (p) { const m = sim.describe(p); if (chipMsg.innerHTML !== m) chipMsg.innerHTML = m; }
   };
-  const untrack = () => { sim.tracked = null; sim.trail = []; updateTrack(); };
+  const untrack = () => { sim.tracked = null; sim.trail = []; updateTrack(); requestDraw(); };
   $('chipX').onclick = untrack;
+  document.addEventListener('visibilitychange', () => {
+    last = null;
+    if (document.hidden) {
+      if (raf !== null) cancelAnimationFrame(raf);
+      raf = null;
+    } else requestDraw();
+  });
   const frame = now => {
+    raf = null;
     if (last !== null && playing) t += (now - last) / 1000 * speed;
     last = now;
     if (tw) tw.step(now);
     figs[type].setCurrentTime(t);
     drawSim(t); updateTrack(); updateAbs(t);
     const c = ((t % CYC) + CYC) % CYC;
+    if (focus?.kind === 'phase' && focus.ph !== phaseAt(c)) openPhase(phaseAt(c));
     tlCur.style.left = (c / CYC * 100).toFixed(2) + '%';
-    tlBar.setAttribute('aria-valuenow', c.toFixed(1));
+    tlBar.setAttribute('aria-valuenow', c.toFixed(2));
+    tlBar.setAttribute('aria-valuetext', phaseAt(c)[0] + ' ' + L.sec(c));
     tout.textContent = L.sec(c);
     if (tour.isOpen) tour.follow();
-    requestAnimationFrame(frame);
+    if (playing || tw || tour.isOpen) requestDraw();
   };
 
   // 図のクリック：部品の名前なら解説、拡大中に外側なら閉じる、ほかは粒の追跡
@@ -261,14 +332,14 @@ MAIN_JS = r"""
       const r = holeCur[k];
       if (!r || loc.x < r[0] || loc.x > r[2] || loc.y < r[1] || loc.y > r[3]) { closeCard(); return; }
     }
-    getSim(k).trackNear(loc.x, loc.y, 14);
+    getSim(k).trackNear(loc.x, loc.y, 14); requestDraw();
     updateTrack();
   });
 
   // ---------- 表示範囲の切り替え（狭い画面のボタン）----------
   const setRange = (r, animate) => {
     range = r; if (r !== 'custom') userVB = null;
-    document.querySelectorAll('[data-range]').forEach(b => b.classList.toggle('on', b.dataset.range === r));
+    document.querySelectorAll('[data-range]').forEach(b => { b.classList.toggle('on', b.dataset.range === r); b.setAttribute('aria-pressed', b.dataset.range === r); });
     if (focus) { closeCard(); return; }                           // 解説を閉じると、新しい範囲へ戻る
     if (animate) tween(type, homeVB(type), null, 0); else { tw = null; setVB(type, homeVB(type)); }
   };
@@ -294,7 +365,7 @@ MAIN_JS = r"""
   const applyGesture = vb => {
     moved = true; tw = null; setVB(type, vb);
     if (!focus) {                                                 // ふだんの範囲を指で決めた（custom）。ふだんの範囲と同じなら変えない
-      if (!sameVB(vb, homeVB(type))) { range = 'custom'; userVB = vb.slice(); document.querySelectorAll('[data-range]').forEach(b => b.classList.remove('on')); }
+      if (!sameVB(vb, homeVB(type))) { range = 'custom'; userVB = vb.slice(); document.querySelectorAll('[data-range]').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }); }
     }
   };
   stage.addEventListener('pointerdown', e => {
@@ -334,18 +405,14 @@ MAIN_JS = r"""
   // ---------- 全画面（2026-11-05）：ブラウザの枠を消す。スマートフォンの横向きと、勉強会のスクリーン投影用 ----------
   const fsBtns = [...document.querySelectorAll('.fsBtn')];
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-  // 出す条件は「全画面にする関数があること」（document.fullscreenEnabled で判定すると iPhone の Safari で偽になりボタンが出なかった。2026-11-05 著者の報告）。
-  // 押して 1 秒たっても全画面にならないブラウザ（iPhone の Chrome など）では、ボタンを隠して以後は出さない
   const docEl = document.documentElement, canFs = !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
-  let noFs = false; try { noFs = localStorage.getItem('circleflow-nofs') === '1'; } catch (e) {}
-  if (!canFs || noFs) fsBtns.forEach(b => b.hidden = true);
-  const giveUpFs = () => { fsBtns.forEach(b => b.hidden = true); try { localStorage.setItem('circleflow-nofs', '1'); } catch (e) {} };
+  if (!canFs) fsBtns.forEach(b => b.hidden = true);
+  const giveUpFs = () => fsBtns.forEach(b => b.hidden = true);
   const toggleFs = () => {
     const d = document;
     if (fsEl()) { const p = (d.exitFullscreen || d.webkitExitFullscreen).call(d); if (p && p.catch) p.catch(() => {}); return; }
-    let p = null; try { p = (docEl.requestFullscreen || docEl.webkitRequestFullscreen).call(docEl); } catch (e) {}
-    if (p && p.catch) p.catch(() => {});
-    setTimeout(() => { if (!fsEl()) giveUpFs(); }, 1000);
+    let p = null; try { p = (docEl.requestFullscreen || docEl.webkitRequestFullscreen).call(docEl); } catch (e) { giveUpFs(); }
+    if (p && p.catch) p.catch(giveUpFs);
   };
   fsBtns.forEach(b => b.onclick = toggleFs);
   const fsChanged = () => fsBtns.forEach(b => { b.classList.toggle('on', !!fsEl()); b.setAttribute('aria-pressed', fsEl() ? 'true' : 'false'); });
@@ -365,17 +432,21 @@ MAIN_JS = r"""
   let dragging = false;
   const setFromX = x => {
     const r = tlBar.getBoundingClientRect();
+    requestDraw();
     t = Math.floor(t / CYC) * CYC + Math.max(0, Math.min(CYC - 0.01, (x - r.left) / r.width * CYC));
   };
   tlBar.addEventListener('pointerdown', e => { dragging = true; tlBar.setPointerCapture(e.pointerId); setPlaying(false); setFromX(e.clientX); });
   tlBar.addEventListener('pointermove', e => { if (dragging) setFromX(e.clientX); });
   tlBar.addEventListener('pointerup', () => { if (!dragging) return; dragging = false; openPhase(phaseAt(((t % CYC) + CYC) % CYC)); });
 
-  // 方式の切り替え：新鮮ガスと換気の選択はそのまま、時刻は 0 から
-  document.querySelectorAll('#typeSeg button').forEach(b => b.onclick = () => { show(key(b.dataset.type, avail(b.dataset.type, flow, man), man)); t = 0; });
+  tlBar.addEventListener('pointercancel', () => { dragging = false; });
+  // 比較中だけ方式を変えても同じ時刻で一時停止する。
+  const comparing = () => $('compare').getAttribute('aria-pressed') === 'true';
+  const comparePause = () => { if (comparing()) setPlaying(false); };
+  document.querySelectorAll('#typeSeg button').forEach(b => b.onclick = () => { if (!comparing()) t = 0; comparePause(); show(key(b.dataset.type, avail(b.dataset.type, flow, man), man)); });
   // 新鮮ガス・換気の切り替え：経過時間はそのまま（同じ時間での吸収剤の減り方を比べられる）
-  document.querySelectorAll('[data-flow]').forEach(b => b.onclick = () => show(key(family(type), b.dataset.flow, man)));
-  document.querySelectorAll('[data-vent]').forEach(b => b.onclick = () => { const mn = b.dataset.vent === 'man'; show(key(family(type), avail(family(type), flow, mn), mn)); });
+  document.querySelectorAll('[data-flow]').forEach(b => b.onclick = () => { comparePause(); show(key(family(type), b.dataset.flow, man)); });
+  document.querySelectorAll('[data-vent]').forEach(b => b.onclick = () => { comparePause(); const mn = b.dataset.vent === 'man'; show(key(family(type), avail(family(type), flow, mn), mn)); });
   playBtn.onclick = () => setPlaying(!playing);
   $('absSwap').onclick = () => { sim.seek(t); sim.swapAbsorbent(); sim.render(layer); updateAbs(t); };
   $('typeCycle').onclick = () => { const bs = [...document.querySelectorAll('#typeSeg button')], i = bs.findIndex(x => x.classList.contains('on')); bs[(i + 1) % bs.length].click(); };
@@ -387,14 +458,20 @@ MAIN_JS = r"""
   };
   document.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => {
     speed = parseFloat(b.dataset.speed);
-    document.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
+    document.querySelectorAll('[data-speed]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
     $('speedCycle').textContent = b.textContent;
   });
 
   // くわしい解説
   const more = $('more');
-  const openMore = () => more.classList.add('show');
-  const closeMore = () => more.classList.remove('show');
+  const wrap = document.querySelector('.wrap');
+  const openMore = () => {
+    more.inert = false; wrap.inert = true; more.classList.add('show'); $('moreX').focus();
+  };
+  const closeMore = () => {
+    if (!more.classList.contains('show')) return;
+    more.inert = true; wrap.inert = false; more.classList.remove('show'); $('moreBtn').focus();
+  };
   $('moreBtn').onclick = openMore; $('moreX').onclick = closeMore;
   more.addEventListener('click', e => { if (e.target === more) closeMore(); });
 
@@ -436,7 +513,8 @@ MAIN_JS = r"""
       const cy = Math.max(12, Math.min(H - bh - 12, (r[1] + r[3]) / 2 - bh / 2));
       const pos = r[3] + g + bh < H ? [cx, r[3] + g] : r[1] - g - bh > 0 ? [cx, r[1] - g - bh]
         : r[2] + g + bw < W ? [r[2] + g, cy] : r[0] - g - bw > 0 ? [r[0] - g - bw, cy] : [W - bw - 12, H - bh - 12];
-      bubble.style.left = pos[0] + 'px'; bubble.style.top = pos[1] + 'px';
+      bubble.style.left = Math.max(12, Math.min(W - bw - 12, pos[0])) + 'px';
+      bubble.style.top = Math.max(12, Math.min(H - bh - 12, pos[1])) + 'px';
     };
     const unionRect = rs => [Math.min(...rs.map(r => r[0])), Math.min(...rs.map(r => r[1])), Math.max(...rs.map(r => r[2])), Math.max(...rs.map(r => r[3]))];
     const focusRect = () => {                                     // 拡大した部品（図の中の明るい穴）の画面上の位置
@@ -519,7 +597,7 @@ MAIN_JS = r"""
       let els = null, pt = null, pid = null;
       let zoomTo = null;                                         // 狭い画面：寄る動きの終わりの、示す範囲の画面上の位置
       if (st.scene) {                                            // 見どころ：場面・速さ・時刻を切り替えて再生
-        if (type !== st.scene) { const prev = vbCur[type].slice(); show(st.scene); if (narrowMq.matches) setVB(type, prev); }   // 狭い画面：前の範囲を引き継いで、そこから寄る
+        if (type !== st.scene || sims[type] !== sim) { const prev = vbCur[type].slice(); show(st.scene); if (narrowMq.matches) setVB(type, prev); }   // 狭い画面：前の範囲を引き継いで、そこから寄る
         const sb = document.querySelector(`[data-speed="${st.speed}"]`); if (sb) sb.click();
         t = st.t; setPlaying(true);
       }
@@ -545,7 +623,7 @@ MAIN_JS = r"""
       const r = target();
       if (zoomTo) { holeTw = null; hole = null; }                 // 寄る動きのあいだは穴を毎コマ目標に合わせる（follow）。寄る前の位置へ動かしてから跳ばない
       else moveHole(r);
-      btxt.innerHTML = st.txt;
+      btxt.innerHTML = st.txt; btxt.scrollTop = 0;
       [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i));
       prev.disabled = i === 0;
       next.textContent = i === STEPS.length - 1 ? (STEPS === STEPS_HELP ? L.start : L.hlEnd) : L.next;
@@ -558,7 +636,7 @@ MAIN_JS = r"""
         later(() => {
           tap(x, y);
           if (st.particle && pid !== null) {
-            sim.tracked = pid; sim.trail = []; updateTrack();
+            sim.tracked = pid; sim.trail = []; updateTrack(); requestDraw();
             later(() => setPlaying(true), 400);
             cleanup = () => untrack();
           }
@@ -569,7 +647,17 @@ MAIN_JS = r"""
         }, 850);
       }
     };
-    const open = kind => {
+    let opener, savedSims = null;
+    const open = (kind, start = 0) => {
+      if (tour.isOpen) return;
+      opener = document.activeElement;
+      if (kind === 'hl') {
+        // 見どころを利用者の交換履歴から独立させる。
+        savedSims = { ...sims };
+        for (const k of TYPES) delete sims[k];
+        setPractice(false);
+        $('compare').setAttribute('aria-pressed', 'false');
+      }
       closeMore(); closeCard(); wasPlaying = playing;
       STEPS = kind === 'hl' ? HL : STEPS_HELP;
       if (narrowMq.matches) { savedRange = { range, userVB }; if (kind !== 'hl') setRange('all', false); }   // 狭い画面：使い方は全体を見せる。見どころは今の範囲から寄り始める。閉じたら戻す
@@ -577,12 +665,21 @@ MAIN_JS = r"""
       box.classList.add('show'); hole = null;
       hand.style.transition = 'none'; hand.style.transform = `translate(${innerWidth - 80}px, ${innerHeight - 80}px)`; hand.style.opacity = '0';
       void hand.offsetWidth; hand.style.transition = '';
-      tour.isOpen = true; go(0);
+      wrap.inert = true;
+      tour.isOpen = true; go(start); requestDraw(); next.focus({ preventScroll:true });
     };
     const close = () => {
       timers.forEach(clearTimeout); timers = [];
       if (cleanup) { cleanup(); cleanup = null; }
-      box.classList.remove('show'); tour.isOpen = false;
+      box.classList.remove('show'); tour.isOpen = false; wrap.inert = false;
+      if (savedSims) {
+        // 閉じた場面だけツアーの時刻から続け、ほかの場面は元の履歴へ戻す。
+        for (const k of TYPES) if (k !== type) {
+          if (savedSims[k]) sims[k] = savedSims[k]; else delete sims[k];
+        }
+        savedSims = null;
+      }
+      opener?.focus({ preventScroll:true });
       if (savedRange) { range = savedRange.range; userVB = savedRange.userVB; savedRange = null; setRange(range, true); }
       if (STEPS === HL) { const sb = document.querySelector('[data-speed="1"]'); if (sb) sb.click(); setPlaying(true); return; }   // 見どころ：その場面のまま 1 倍速で続ける
       setPlaying(wasPlaying);
@@ -599,20 +696,40 @@ MAIN_JS = r"""
     };
     addEventListener('resize', () => { if (tour.isOpen && target) placeBubble(target()); });
     addEventListener('scroll', () => { if (tour.isOpen && target) placeBubble(target()); }, { passive: true });
+    const topics = $('topics');
+    topics.add(new Option(LESSON.topics, ''));
+    L.hl.forEach(([title], n) => {
+      if (!n || title !== L.hl[n-1][0]) topics.add(new Option(title, String(n)));
+    });
+    topics.onchange = () => {
+      const index = topics.value; topics.value = '';
+      if (index !== '') open('hl', Number(index));
+    };
     return { isOpen: false, open, close, follow, goNext, goPrev };
   })();
   $('helpBtn').onclick = () => tour.open('help');
   $('hlBtn').onclick = () => tour.open('hl');
 
   document.addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'Tab' && (tour.isOpen || more.classList.contains('show'))) {
+      const scope = tour.isOpen ? $('tour') : more;
+      const items = [...scope.querySelectorAll('button:not(:disabled),a[href],[tabindex="0"]')];
+      const first = items[0], end = items[items.length - 1];
+      if (!scope.contains(document.activeElement) || document.activeElement === (e.shiftKey ? first : end)) {
+        e.preventDefault(); (e.shiftKey ? end : first).focus();
+      }
+      return;
+    }
     if (e.key === 'Escape') {
       if (tour.isOpen) tour.close();
       else if (more.classList.contains('show')) closeMore();
+      else if (!$('shareBox').hidden) closeShare();
       else if (focus) closeCard();
       else untrack();
       return;
     }
+    if (more.classList.contains('show') || e.target.matches('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.matches('button') && (e.key === ' ' || e.key === 'Enter')) return;
     if (tour.isOpen) {                                         // ツアー中のキー（2026-11-05 著者の依頼）：→ Enter スペース で進む、← BS で戻る（Esc は上で閉じる）
       const fwd = e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ', back = e.key === 'ArrowLeft' || e.key === 'Backspace';
       if (!fwd && !back) return;
@@ -621,9 +738,21 @@ MAIN_JS = r"""
       if (fwd) tour.goNext(); else tour.goPrev();
       return;
     }
+    if (e.target.matches('[role=tab]') && ['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) {
+      e.preventDefault();
+      const tabs = [...$('typeSeg').querySelectorAll('button')];
+      const i = tabs.indexOf(e.target);
+      const j = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length-1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      tabs[j].click(); tabs[j].focus(); return;
+    }
+    if (e.target === tlBar && ['Home','End'].includes(e.key)) {
+      e.preventDefault(); t = Math.floor(t / CYC) * CYC + (e.key === 'End' ? CYC - 0.01 : 0);
+      setPlaying(false); openPhase(phaseAt(t % CYC)); return;
+    }
     if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
-    if (e.key === 'ArrowRight') { t += 0.1; setPlaying(false); }
-    if (e.key === 'ArrowLeft') { t = Math.max(0, t - 0.1); setPlaying(false); }
+    if (e.key === 'ArrowRight' || (e.target === tlBar && e.key === 'ArrowUp')) { e.preventDefault(); t = Math.round((t + 0.1) * 10000) / 10000; setPlaying(false); }
+    if (e.key === 'ArrowLeft' || (e.target === tlBar && e.key === 'ArrowDown')) { e.preventDefault(); t = Math.max(0, Math.round((t - 0.1) * 10000) / 10000); setPlaying(false); }
+    if (e.target === tlBar && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key) && focus?.kind !== 'phase') openPhase(phaseAt(t % CYC));
     if (e.key === '?') tour.open();
   });
   // ---------- 上の帯（題名・言語・使い方など）が入りきらないとき、段階的に短くする（2026-11-08） ----------
@@ -639,7 +768,8 @@ MAIN_JS = r"""
       head.classList.remove(...steps);
       for (const s of steps) { if (head.scrollWidth <= head.clientWidth) break; head.classList.add(s); }
     };
-    new ResizeObserver(fitTop).observe(head);
+    // サイズ通知の中で要素自身の寸法を変えず、次の描画で更新する。
+    new ResizeObserver(() => requestAnimationFrame(fitTop)).observe(head);
     if (document.fonts) document.fonts.ready.then(() => { lastW = -1; fitTop(); });   // 文字の幅が決まってから測り直す
   }
   // ---------- 埋め込み（2026-11-07 著者の依頼）：ほかのページの iframe に入っているとき、中身の高さを親のページへ知らせる ----------
@@ -652,14 +782,67 @@ MAIN_JS = r"""
     new ResizeObserver(queue).observe(document.body);
     addEventListener('load', queue); queue();
   }
+  for (const id of ['topics', 'parts']) $(id).setAttribute('aria-label', LESSON[id]);
+  for (const [id, key] of Object.entries({compare:'compare', practice:'practice', resetScene:'reset',
+        sceneLink:'link', question:'question', hint:'hint', endExercise:'close', shareText:'share', closeShare:'close'})) {
+    $(id).textContent = LESSON[key];
+  }
+  $('parts').onchange = e => {
+    const id = e.target.value; e.target.value = '';
+    if (id) { openTerm(id); stage.scrollIntoView({block:'nearest'}); }
+  };
+  const setPractice = on => {
+    $('practice').setAttribute('aria-pressed', on);
+    $('exercise').hidden = !on;
+  };
+  $('compare').onclick = () => {
+    const on = !comparing();
+    $('compare').setAttribute('aria-pressed', on);
+    if (on) setPlaying(false); else setPractice(false);
+  };
+  $('practice').onclick = () => {
+    if (!$('exercise').hidden) { setPractice(false); return; }
+    setPractice(true); $('compare').setAttribute('aria-pressed', 'true');
+    t = 1; setPlaying(false); show('piston');
+    if (narrowMq.matches) setRange('circuit', false);
+    $('exercise').scrollIntoView({block:'nearest'});
+  };
+  $('hint').onclick = () => { openTerm('decouple'); stage.scrollIntoView({block:'nearest'}); };
+  $('endExercise').onclick = () => { setPractice(false); $('practice').focus(); };
+  $('resetScene').onclick = () => {
+    delete sims[type]; t = 0; last = null;
+    setPractice(false); show(type); setPlaying(false); untrack();
+    document.querySelector('[data-speed="1"]').click();
+    setRange(narrowMq.matches ? 'circuit' : 'all', false);
+  };
+  const closeShare = () => { $('shareBox').hidden = true; $('sceneLink').focus(); };
+  $('closeShare').onclick = closeShare;
+  $('sceneLink').onclick = () => {
+    setPlaying(false);
+    const url = new URL(location.href);
+    url.search = new URLSearchParams({type, phase: String(Math.floor((t % CYC) * 1000) / 1000)});
+    url.hash = '';
+    $('shareURL').value = url.href; $('shareBox').hidden = false;
+    $('shareURL').focus(); $('shareURL').select();
+  };
+  $('shareURL').onclick = e => e.target.select();
   show(type);
   applyNarrow();
-  setPlaying(true);
-  requestAnimationFrame(frame);
+  if (!narrowMq.matches) setRange('all', false);
+  document.querySelector('[data-speed="1"]').click();
+  const phase = Number(q.get('phase'));
+  const frozen = !!q.get('phase')?.trim() && Number.isFinite(phase) && phase >= 0 && phase < CYC;
+  if (frozen) t = phase;
+  setPlaying(!frozen && !reduceMotion.matches);
   let seen = false;
   try { seen = localStorage.getItem('circleflow-tour-seen') === '1'; } catch (e) {}
-  // ?term=（部品の名前）で開くと、その部品の解説を開いた状態になる（教科書から部品へ直接つなぐ用）
-  if (TERMS[q.get('term')]) setTimeout(() => openTerm(q.get('term')), 100);
-  else if (!seen && !q.has('notour')) setTimeout(tour.open, 700);
+  const id = q.get('term');
+  if (id && (id === 'particles' || termsHere().includes(id))) openTerm(id);
+  else if (!seen && !q.has('notour') && !frozen && !id && !reduceMotion.matches) {
+    const intro = setTimeout(() => tour.open(), 700);
+    for (const ev of ['pointerdown', 'keydown', 'click', 'wheel']) {
+      addEventListener(ev, () => clearTimeout(intro), {once:true, capture:true, passive:true});
+    }
+  }
 })();
 """

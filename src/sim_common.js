@@ -137,6 +137,61 @@
       const k = Math.round(this.n / this.STEPS_PER_CYC);
       if (this.checkpoints.has(k)) return;
       this.checkpoints.set(k, this.snapshot());
+      // 初期状態、直近32呼吸、16呼吸ごとの長期保存点32個まで。過去はイベントから再生できる。
+      if (this.checkpoints.size > 65) {
+        const keys = [...this.checkpoints.keys()].sort((a,b) => a - b);
+        const recent = keys.slice(-32);
+        const sparse = keys.filter(i => i % 16 === 0 && !recent.includes(i)).slice(-32);
+        const keep = new Set([0, ...recent, ...sparse]);
+        for (const i of keys) if (!keep.has(i)) this.checkpoints.delete(i);
+      }
+    }
+    seek(T) {
+      if (!Number.isFinite(T)) throw new RangeError("Non-finite simulation time");
+      const target = Math.floor(Math.max(0, T) / DT + 1e-6);
+      if (target < this.n || target - this.n > this.STEPS_PER_CYC * 2) {
+        let best = 0;
+        for (const k of this.checkpoints.keys()) {
+          if (k > best && k * this.STEPS_PER_CYC <= target) best = k;
+        }
+        if (target < this.n || best * this.STEPS_PER_CYC > this.n) {
+          this.restore(this.checkpoints.get(best));
+          this.trail = [];
+        }
+      }
+      while (this.n < target) this.step();
+    }
+    recordTrail(x, y) {
+      this.trail.push([this.t, x, y]);
+      const limit = 2 * this.STEPS_PER_CYC + 1;
+      if (this.trail.length > limit) this.trail.splice(0, this.trail.length - limit);
+    }
+    startScavenging(p) {
+      p.st = "scav";
+      if (!this.manual) return;
+      p.ventAt = this.n;
+      if (this.aplStart == null || this.n - this.aplStart > Math.round(this.tc(this.t) / DT)) this.aplStart = this.n;
+    }
+    // 用手換気の図では、排出経路へ入った最初の粒に合わせて弁板とばねを動かす。
+    // 経路Sは1呼吸以内に粒が消える場合があるので、排出開始も保存する。
+    aplLift() {
+      if (!this.manual || this.aplStart == null) return 0;
+      const tc = this.tc(this.t);
+      if (tc < this.TI || this.n - this.aplStart > Math.round(tc / DT)) return 0;
+      return Math.min(1, (this.n - this.aplStart) * DT / 0.06);
+    }
+    scavPosition(p) {
+      if (p.ventAt == null) return p.s;
+      // 呼気末の粒も弁が閉じるまでに弁座を通過させる。下流で通常の表示速度へ戻す。
+      // 変えるのは排出後の描画座標だけ。回路内の流量・粒数には影響しない。
+      const toExit = this.tubes.S.cum[this.g.kind === "reflector" ? 4 : 3];
+      const remaining = this.CYC - this.tc(p.ventAt * DT);
+      const normal = remaining * this.g.SCAV_V;
+      if (normal >= toExit) return p.s;
+      const progress = Math.min(1, (this.n - p.ventAt) * DT / remaining);
+      const offset = (toExit - normal) * progress;
+      const tail = Math.max(0, p.s - normal) / (this.tubes.S.L - normal);
+      return p.s + offset * (1 - tail);
     }
     /** 図の座標 (x, y) にいちばん近い粒を追跡対象にする（遠ければ解除） */
     trackNear(x, y, maxDist) {

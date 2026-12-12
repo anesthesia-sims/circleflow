@@ -11,7 +11,7 @@
  *  - 場面：吸気（0〜TI）ブロワ（用手換気では手）が呼吸バッグのガスを吸収装置とブロワを通して引き、新鮮ガスと合わさって患者へ。
  *    新鮮ガス・デカップリング弁がないので吸気中の新鮮ガスも患者へ届くが、実機は流量センサーで換気量を一定に保つので、
  *    バッグから引く量は VT_P から吸気中の新鮮ガスを引いた分（一定の速さ）。
- *    呼気（TI〜周期の終わり）PEEP/Pmax 弁が開き、呼気はバッグへ。新鮮ガスは止まったブロワと吸収装置を逆に通ってバッグへ。
+ *    呼気（TI〜周期の終わり）PEEP/Pmax 弁が開き、呼気はバッグへ。呼気中の新鮮ガスの向きは下記のとおり。
  *    バッグが満杯（NG_FULL）になると、入ってきたガスは APL バイパス弁（用手換気では APL 弁）から余剰ガス排出装置へ
  *  - 循環流（1.6.1）：人工呼吸では呼気中もブロワがゆっくり回り、約 0.6 L/分（CIRC ≒ 0.26 粒/秒）を吸気弁から回路に一周させる。新鮮ガスは
  *    ブロワの下流で加わるので逆流せず、この流れに乗って吸気側の管 A から Y ピースへ進み、呼気と合流して C → 分岐 NX へ。NX では循環流のぶん
@@ -118,7 +118,10 @@
       this.vtAct = this.VT;
       this.absUse = new Array(this.absRows.length).fill(0);
       this.absorbed = 0;
+      // 表示開始からの累計。吸収剤の交換には連動させない。用手換気は逆流するため対象外。
+      this.routes = this.manual ? null : { bag: 0, turn: 0, direct: 0 };
       this.lastPhase = null;
+      this.aplStart = null;
       this.checkpoints = new Map();
       this.trail = [];
       const t0 = -WARM_CYCLES * this.CYC;
@@ -183,6 +186,16 @@
 
     // ---------- 管の出入り ----------
     enterTube(p, nm, s) {
+      // 呼気側 C から H に入った粒は、バッグに届かず次の吸気で折り返すこともある。
+      // F の入口で数える。色が変わる吸収剤の位置までの移動時間があるため、吸収数とは異なる。
+      if (this.routes) {
+        if (nm === "H") p.fromBag = p.st === "trans";
+        if (nm === "F") {
+          const route = p.tube === "C" ? "direct" : p.fromBag ? "bag" : "turn";
+          if (this.n >= 0 && p.co2) this.routes[route]++;
+          delete p.fromBag;
+        }
+      }
       p.st = "tube"; p.tube = nm; p.s = s;
       delete p.path; delete p.dest;
     }
@@ -213,7 +226,7 @@
             const idx = this.pickBagEntry();
             this.toRoom(p, "g", idx, [nd.APL, nd.BAGM, this.gSlotXY(idx, tc)], Math.max(Math.abs(F.H), 60));
           } else {
-            p.st = "scav"; p.s = over * (g.SCAV_V / Math.max(F.H, 1));
+            this.startScavenging(p); p.s = over * (g.SCAV_V / Math.max(F.H, 1));
           }
           break;
         }
@@ -361,7 +374,7 @@
       this.spawnSupply();
       if (this.tracked !== null) {
         const p = this.byId.get(this.tracked);
-        if (p) { const [x, y] = this.xy(p); this.trail.push([this.t, x, y]); }
+        if (p) { const [x, y] = this.xy(p); this.recordTrail(x, y); }
       }
       if (this.n >= 0 && this.n % this.STEPS_PER_CYC === 0) this.saveCheckpoint();
     }
@@ -385,7 +398,7 @@
       switch (p.st) {
         case "tube": return this.tubes[p.tube].xy(p.s);
         case "sup": return this.supply[p.sup].xy(p.s);
-        case "scav": return this.tubes.S.xy(p.s);
+        case "scav": return this.tubes.S.xy(this.scavPosition(p));
         case "slot": return this.slotXY(p.store, p.slot, tc);
         case "trans": {
           const path = p.path.slice();
@@ -399,35 +412,22 @@
     // ---------- 保存と巻き戻し ----------
     snapshot() {
       return JSON.stringify({
-        n: this.n, rng: this.rng.state, nextId: this.nextId, nextKs: this.nextKs,
+        n: this.n, aplStart: this.aplStart, rng: this.rng.state, nextId: this.nextId, nextKs: this.nextKs,
         relL: this.relL, relG: this.relG, lastPhase: this.lastPhase, planned: this.planned, vtAct: this.vtAct,
-        absUse: this.absUse, absorbed: this.absorbed,
+        absUse: this.absUse, absorbed: this.absorbed, routes: this.routes,
         gSlots: this.gSlots, lSlots: this.lSlots, particles: this.particles,
       });
     }
     restore(snap) {
       const o = JSON.parse(snap);
-      this.n = o.n; this.rng.state = o.rng; this.nextId = o.nextId; this.nextKs = o.nextKs;
+      this.n = o.n; this.aplStart = o.aplStart; this.rng.state = o.rng; this.nextId = o.nextId; this.nextKs = o.nextKs;
       this.relL = o.relL; this.relG = o.relG; this.lastPhase = o.lastPhase; this.planned = o.planned; this.vtAct = o.vtAct;
-      this.absUse = o.absUse; this.absorbed = o.absorbed;
+      this.absUse = o.absUse; this.absorbed = o.absorbed; this.routes = o.routes;
       this.gSlots = o.gSlots; this.lSlots = o.lSlots;
       this.particles = o.particles;
       this.byId = new Map(this.particles.map(p => [p.id, p]));
     }
-    seek(T) {
-      T = Math.max(0, T);
-      const nT = Math.floor(T / DT + 1e-6);
-      if (nT < this.n || nT - this.n > this.STEPS_PER_CYC * 2) {
-        const k = Math.floor(nT / this.STEPS_PER_CYC);
-        let kk = k;
-        while (kk > 0 && !this.checkpoints.has(kk)) kk--;
-        if (nT < this.n || kk > Math.floor(this.n / this.STEPS_PER_CYC)) {
-          this.restore(this.checkpoints.get(kk));
-          this.trail = [];
-        }
-      }
-      while (this.n < nT) this.step();
-    }
+
 
     // ---------- 描画（ピストン式と同じ） ----------
     render(layer) {

@@ -81,6 +81,8 @@ CSS = r"""
     border:1.5px solid var(--fg); border-radius:10px; padding:12px 14px 10px; box-shadow:none;
     transform:translateY(16px); opacity:0; pointer-events:none; transition:transform .35s ease, opacity .35s ease; }
   .card.show { transform:none; opacity:1; pointer-events:auto; }
+  .card .routeCount { display:block; margin-top:5px; padding-top:5px; border-top:1px solid var(--sub);
+    white-space:pre-line; font-variant-numeric:tabular-nums; font-size:0.94em; line-height:1.5; }
   .card h3 { margin:0 28px 4px 0; font-size:17px; }
   .card h3 .ph { display:inline-block; color:#fff; border-radius:6px; padding:1px 9px; margin-right:8px; font-size:15px; }
   .card h3 .ph.insp { background:var(--fg); } .card h3 .ph.exp { background:var(--violet); }
@@ -112,7 +114,19 @@ CSS = r"""
   .abs .el { color:var(--sub); min-width:5.6em; }
   .lk { border:none; background:none; padding:0; cursor:pointer; color:inherit; text-decoration:underline dotted 1.6px; text-underline-offset:3px; }
   .abs #absSwap { font-size:13px; padding:3px 10px; border-radius:6px; cursor:pointer; border:1.5px solid var(--violet); background:#fff; color:var(--violet); }
-  .foot { margin-top:16px; padding-top:8px; border-top:1px solid var(--line); font-size:12px; line-height:1.7; color:var(--sub); }
+  #lesson { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; border-top:1px solid var(--line); padding-top:10px; }
+  #lesson :is(select,button), .lessonNote button { background:white; color:var(--blue); border:1px solid #a2bad9;
+    border-radius:7px; font:inherit; font-size:13px; min-height:32px; padding:4px 9px; min-width:0; max-width:100%; cursor:pointer; }
+  #lesson select { width:11em; text-overflow:ellipsis; }
+  #lesson [aria-pressed="true"] { color:white; background:var(--blue); }
+  .lessonNote { font-size:14px; line-height:1.7; background:#eef5ff; padding:10px 12px; border-radius:8px; margin-top:8px; }
+  .lessonNote input { box-sizing:border-box; width:100%; color:var(--fg); padding:6px; margin:5px 0; font-size:16px; }
+  .seg button:focus-visible { outline:2px solid currentColor; outline-offset:-4px; }
+  @media (max-width:640px) {
+    #lesson { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #lesson :is(button,select) { width:100%; min-height:38px; }
+  }
+  .foot { margin-top:12px; padding-top:8px; border-top:1px solid var(--line); font-size:12px; line-height:1.7; color:var(--sub); }
   .foot a { color:var(--blue); }
   /* くわしい解説 */
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:grid; place-items:center; padding:16px; z-index:20;
@@ -139,11 +153,16 @@ CSS = r"""
   @keyframes rip { from { transform:scale(.4); opacity:1; } to { transform:scale(3.2); opacity:0; } }
   /* 説明の吹き出しは、明るく切り抜いた場所（穴）の外に置き、青い枠で図と見分ける（2026-11-02。旧：図の中に重ねると図の一部に見えた） */
   .bubble { position:absolute; width:min(360px, calc(100vw - 24px)); background:#fff; border:2px solid var(--blue); border-radius:10px; padding:12px 14px 10px; font-size:15px; line-height:1.65;
-    transition:left .45s ease, top .45s ease; }
+    display:flex; flex-direction:column; max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px);
+    transition:left .3s ease, top .3s ease; }
+  #bubbleTxt { min-height:0; overflow:auto; overscroll-behavior:contain; overflow-wrap:anywhere; }
+  .bubble .bb, .bubble .keys, .bubble .dots { flex:none; }
+  .bubble .bb { flex-wrap:wrap; }
+  @media (prefers-reduced-motion:reduce) { .bubble, .card, .modal, .modal .sheet, .hand { transition:none !important; } }
   .bubble .ttl { display:block; margin-bottom:4px; }
-  .bubble .ttl .sub { font-weight:400; font-size:13px; color:#555; margin-left:8px; white-space:nowrap; }
+  .bubble .ttl .sub { font-weight:400; font-size:13px; color:#555; margin-left:8px; }
   .bubble .dots { display:flex; gap:5px; margin:8px 0 0; }
-  .bubble .dots i { width:7px; height:7px; border-radius:50%; background:#cfd6e3; }
+  .bubble .dots i { min-width:0; width:7px; height:7px; border-radius:50%; background:#cfd6e3; }
   .bubble .dots i.on { background:var(--blue); }
   .bubble .bb { display:flex; justify-content:flex-end; gap:6px; margin-top:6px; }
   .bubble .bb button { font-size:13px; padding:4px 12px; border-radius:6px; border:1.5px solid var(--blue); background:#fff; color:var(--blue); cursor:pointer; }

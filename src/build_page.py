@@ -20,6 +20,7 @@ import re
 import sys
 
 from page_css import CSS
+from page_lesson import lesson_js
 from page_html import BODY_MID, BODY_TOP
 from page_js import MAIN_JS
 from page_terms import L_JS, TERMS
@@ -35,6 +36,10 @@ while ARGS and ARGS[0].startswith("--"):
         OTHER[_k] = _u
     elif _opt in ("--href-ja", "--href-en", "--href-zh", "--href-tw"):
         HREF[_opt[-2:]] = _val
+
+
+# ローカルファイルでも言語間を移動できるよう、ファイル名まで指定する。
+OTHER = {k: url + "index.html" if url.endswith("/") else url for k, url in OTHER.items()}
 
 
 def uniq_ids(svg, suf):
@@ -202,7 +207,7 @@ html = """<!doctype html>
 """ + COUNT + """<style>""" + CSS + FONT_CSS + """</style></head>""" + BODY_TOP + FIGS + BODY_MID + """
 <script>""" + GEOS + SIM_PRE + """</script>
 """ + "".join(f"<script>\n{_js}\n</script>\n" for _js in SIMS) + """<script>
-""" + TERMS + L_JS + MAIN_JS + """
+""" + TERMS + L_JS + lesson_js(LANG) + MAIN_JS + """
 </script>
 </body></html>"""
 VERSION = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "VERSION"), encoding="utf-8").read().strip()   # 版（ページの下に出す）

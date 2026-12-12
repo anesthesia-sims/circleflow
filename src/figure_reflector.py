@@ -19,6 +19,7 @@ import sys
 
 import palette
 import svg
+from parts import apl_plate
 from geometry import cum, plen, qpts, unit
 from palette import *   # noqa: F401,F403  色と字体（K・B・METAL・GLASS など）
 from parts import FM_W_BOT, FM_W_TOP, alveoli_path, breathing_bag, bronchus, check_valve, collar, hose, one_way_valve, port, valve_detour
@@ -525,7 +526,6 @@ text("O₂", KX + 48, GM_T + 19, 12, color="#333")
 # 設定の値に保つ。用手換気では APL 弁として働く（1 つの弁が兼用）。実機は電子制御で、ばねとつまみは模式
 APY = RYS[3] + 2
 pipe([(APX, RYS[3]), (APX, APY + 10)], inner=EXP, w=10)
-APL_DZ = 6                                   # 呼気中は弁板が 6 px 下がって開く（吸気は閉）。用手換気ではバッグが満杯になってから
 add(f'<g transform="translate({2*APX},0) scale(-1,1)">')                                        # 左右を裏返し、出口を左向きに
 rect(APX - 20, APY + 8, 40, 48, fill=METAL, rx=5)
 add(f'<rect x="{APX-3.5}" y="{APY+6.8}" width="7" height="{7.8}" fill="{EXP}"/>')            # 入口
@@ -533,22 +533,7 @@ add(f'<rect x="{APX-16}" y="{APY+14}" width="32" height="32" fill="{EXP}"/>')   
 add(f'<rect x="{APX+15}" y="{APY+26.5}" width="6.2" height="7" fill="{EXP}"/>')            # 出口（右へ）
 for _sx in (APX - 9, APX + 3.5):
     add(f'<rect x="{_sx}" y="{APY+14}" width="5.5" height="2.5" fill="{METAL}" stroke="{K}" stroke-width="1"/>')   # 弁座
-if MANUAL:
-    _fo = T_FULL / CYC
-    _akt = f"0;{_fo:.4f};{min(_fo + 0.01, 0.98):.4f};0.99;1"
-else:
-    _akt = f"0;{TI/CYC-0.012:.4f};{TI/CYC+0.018:.4f};0.985;1"
-add(f'<g><animateTransform attributeName="transform" type="translate" values="0 0;0 0;0 {APL_DZ};0 {APL_DZ};0 0" keyTimes="{_akt}" dur="{CYC}s" repeatCount="indefinite"/>')
-add(f'<rect x="{APX-8.5}" y="{APY+16.5}" width="17" height="3.5" rx="1" fill="{B}" stroke="{K}" stroke-width="1.2"/>')
-add('</g>')
-_s0, _s1 = APY + 20, APY + 44
-_sr = (_s1 - _s0 - APL_DZ) / (_s1 - _s0)
-add(f'<g transform="translate({APX},{_s1})"><g><animateTransform attributeName="transform" type="scale" '
-    f'values="1 1;1 1;1 {_sr:.4f};1 {_sr:.4f};1 1" keyTimes="{_akt}" dur="{CYC}s" repeatCount="indefinite"/>'
-    f'<g transform="translate({-APX},{-_s1})">')
-add(f'<path d="M {APX},{_s0} ' + " ".join(f"L {APX + (6 if k % 2 else -6)},{_s0 + (_s1 - _s0) * k / 6:.1f}" for k in range(1, 6))
-    + f' L {APX},{_s1}" fill="none" stroke="{K}" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>')
-add('</g></g></g>')
+apl_plate(APX, APY, T_FULL if MANUAL else TI - 0.03)
 add(f'<rect x="{APX-9}" y="{APY+44}" width="18" height="2.5" fill="{METAL}" stroke="{K}" stroke-width="1"/>')     # ばねの受け
 add(f'<rect x="{APX-2.5}" y="{APY+46.5}" width="5" height="12" fill="{METAL}" stroke="{K}" stroke-width="1"/>')   # ねじ
 for _k in range(3):
