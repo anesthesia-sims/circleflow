@@ -64,6 +64,12 @@
   }
 
   const DT = 1 / 120;                      // シミュレーションの刻み（秒）
+  // seek・相の判定・時刻バーで同じ刻みを使う。準備呼吸の負の時刻にも対応。
+  const stepAt = seconds => Math.floor(seconds / DT + 1e-6);
+  function breathTime(seconds, period) {
+    const steps = Math.round(period / DT);
+    return ((stepAt(seconds) % steps + steps) % steps) * DT;
+  }
   const WARM_CYCLES = 6;                   // 開始前に回しておく周期の数（定常状態に近づける）
   const LEAD = 0.35;                       // 部屋から出る粒が、口に着く時刻より前に動き始める時間（秒）
   const MIN_TRIP = 0.12;                   // 部屋から口までの移動にかける最短時間（秒）
@@ -148,7 +154,7 @@
     }
     seek(T) {
       if (!Number.isFinite(T)) throw new RangeError("Non-finite simulation time");
-      const target = Math.floor(Math.max(0, T) / DT + 1e-6);
+      const target = stepAt(Math.max(0, T));
       if (target < this.n || target - this.n > this.STEPS_PER_CYC * 2) {
         let best = 0;
         for (const k of this.checkpoints.keys()) {
@@ -207,5 +213,5 @@
     }
   }
 
-  window.CircleFlowSim = { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, C_FRESH, C_CO2, simText, SimBase };
+  window.CircleFlowSim = { breathTime, mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, C_FRESH, C_CO2, simText, SimBase };
 })();

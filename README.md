@@ -41,7 +41,7 @@
 - **使い方**：「使い方」ボタン（または <kbd>?</kbd> キー）で、画面の上を指が動いて操作を順に見せます。初めて開いたときは自動で出ます
 - **見どころ**は10テーマ・32段です。「テーマ別に見る」から途中のテーマを開始できます。「部品一覧」では図の文字を押さずに解説を開けます。
 - **同じ時刻で比較**を選ぶと一時停止し、方式を切り替えても経過時間を保ちます。「観察課題」ではピストン式の吸気1秒から始め、人工呼吸と用手換気の弁の動きを比べます。「この場面を最初から」は選択中の場面の追跡と交換履歴を消し、0秒で一時停止します。
-- **この場面のリンク**で方式・換気・流量と呼吸内の時刻をコピーできます（例 `?type=pistonMan&phase=1`）。最初の呼吸で止まり、交換履歴は引き継ぎません。ローカルファイルのリンクは同じファイルの場所でのみ使えます。コマ撮りの `t` は0〜3600秒に対応します。
+- **この場面のリンク**で方式・換気・流量と呼吸内の時刻をコピーできます（例 `?type=pistonMan&phase=1`）。最初の呼吸で止まり、累計と交換履歴は引き継ぎません。ブロワ式の人工呼吸では15呼吸の比較表へのリンクも表示します。ローカルファイルのリンクは同じファイルの場所でのみ使えます。コマ撮りの `t` は0〜3600秒に対応します。
 - **部品の名前をクリック**：点線の下線がある名前をクリックすると、その部品を拡大して、はたらきを短く説明します。「前へ・次へ」でガスの流れの順に部品をたどれます
 - **時刻のバー**：吸気・呼気のバーを押すとその時刻で止まり、いま起きていることを説明します
 - **くわしく**：人工呼吸器の分類と 4 つの方式の比較や、吸収剤の消費のくわしい説明
@@ -82,7 +82,7 @@
 
 `node tools/blower_audit.cjs` で初期設定の内訳を独立に検算し、`node tools/blower_audit.cjs --sweep` で各条件を乱数種 1〜12 で調べます。列の意味と実験条件は [ブロワ式の検証](docs/blower-audit.md) を参照してください。
 
-「くわしく」の「最初の15呼吸で比べる」で、ブロワ式の吸収装置側に進む粒数と連続流近似を比較できます。[分岐時刻の選び方と検証結果](docs/blower-sampling.md)を参照してください。
+「15呼吸の比較を見る」で、ブロワ式の吸収装置側に進む量を[256分割と連続流近似](docs/blower-precision.md)で比較できます。画面の粒数については[分岐時刻の選び方と検証結果](docs/blower-sampling.md)を参照してください。
 
 ブロワ式の人工呼吸で「吸気中も循環」を選ぶと、Yピースから呼気側へ戻る流れを比較できます。例は `index.html?type=blower&phase=1.6&insp=1`。計算条件と注意点は[吸気中の循環の検証](docs/blower-inspiration.md)にまとめています。
 
@@ -115,7 +115,7 @@
 
 | 版 | 日付 | 主な変更 |
 |---|---|---|
-| 1.10（リリース候補） | 2026-12-13 | 「同じ時刻で比較」と「観察課題」を追加。ブロワ式では吸気中の循環の切り替えと経路別の粒数表示に対応。 |
+| 1.10（リリース候補） | 2026-12-13 | 「同じ時刻で比較」と「観察課題」を追加。ブロワ式では吸気中の循環を切り替え、経路別の粒数と15呼吸の集計を比較できます。 |
 | 1.9 | 2026-11-08 | 中国語（繁体字・台湾）版を追加。 |
 | 1.8 | 2026-11-08 | 中国語（簡体字）版を追加。 |
 | 1.7 | 2026-11-05 | 平林剛先生の提案で、換気中の吸収剤交換と回路のガス不足を「見どころ」に追加。 |
@@ -195,7 +195,7 @@ For beginners, the screen shows only the figure and the controls; explanations a
 - **How to use**: the How to use button (or the <kbd>?</kbd> key) starts a tour in which a finger moves over the screen and shows each control. It starts automatically the first time.
 - **Highlights** covers 10 topics in 32 steps. Browse topics jumps to a section. Parts opens a description without having to tap a small label.
 - **Compare at same time** pauses playback and keeps elapsed time when switching types. Exercise starts one second into piston inspiration to compare manual and mechanical ventilation. Restart scene clears tracking and absorbent changes in the current scene and pauses at zero.
-- **Link to scene** shows a copyable link with the type, mode, flow and time within the first breath (e.g. `?type=pistonMan&phase=1`). Absorbent changes are excluded. File links require the same local path. Frame capture accepts `t` from 0 to 3600 seconds.
+- **Link to scene** shows a copyable link with the type, mode, flow and time within the first breath (e.g. `?type=pistonMan&phase=1`). Running totals and absorbent changes are excluded. Mechanical blower scenes also offer a link to the 15-breath comparison. File links require the same local path. Frame capture accepts `t` from 0 to 3600 seconds.
 - **Click a part name**: names with a dotted underline zoom in on that part and explain what it does. Prev / Next follow the parts in the order the gas flows.
 - **Time bar**: press the inspiration / expiration bar to stop at that moment and see what is happening.
 - **Learn more**: the classification of anesthesia ventilators, how the four types differ, and details of absorbent use.
@@ -253,7 +253,7 @@ For each scene, `check.sh` reports that no particle leaves its tube, that rewind
 
 | Version | Date | Highlights |
 |---|---|---|
-| 1.10 (RC) | 2026-12-13 | Added scene comparisons at the same time point, an exercise, and controls to toggle inspiratory circulation and view particle counts by route in blower mode. |
+| 1.10 (RC) | 2026-12-13 | Added scene comparisons at the same time point, an exercise, and controls to toggle inspiratory circulation and compare route totals and 15-breath estimates in blower mode. |
 | 1.9 | 2026-11-08 | Added Traditional Chinese (Taiwan). |
 | 1.8 | 2026-11-08 | Added Simplified Chinese. |
 | 1.7 | 2026-11-05 | At Dr. Go Hirabayashi’s suggestion, added absorbent changes during ventilation and gas shortages in the circuit to Highlights. |
@@ -333,7 +333,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 - **使用说明**：点击“使用说明”按钮（或按 <kbd>?</kbd> 键），画面上会有手指移动，依次演示操作。第一次打开时会自动显示
 - **看点**包含 10 个主题、32 步。可按主题查看，也可从部件列表打开说明。
 - **在同一时刻比较**会暂停播放并在切换类型时保留时间。观察练习从活塞式吸气第 1 秒开始，比较机械通气和手动通气。重新开始此场景可清除当前场景的追踪和吸收剂更换记录，在 0 秒暂停。
-- **场景链接**可复制类型、通气方式、流量和第一次呼吸内的时刻（如 `?type=pistonMan&phase=1`），不含更换记录。本地链接需要相同的文件路径。截帧参数 `t` 的范围为 0 至 3600 秒。
+- **场景链接**可复制类型、通气方式、流量和第一次呼吸内的时刻（如 `?type=pistonMan&phase=1`），不含累计值和更换记录。鼓风机式机械通气还提供前15次呼吸的比较表链接。本地链接需要相同的文件路径。截帧参数 `t` 的范围为 0 至 3600 秒。
 - **点击部件名称**：点击带点状下划线的名称，会放大该部件并简要说明其作用。可用“上一个・下一个”按气体流动的顺序浏览部件
 - **时间条**：点击吸气、呼气的时间条，会停在该时刻并说明此时发生的情况
 - **详细说明**：呼吸机的分类与 4 种类型的比较、吸收剂消耗的详细说明
@@ -393,7 +393,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 | 版本 | 日期 | 主要变化 |
 |---|---|---|
-| 1.10（候选版） | 2026-12-13 | 新增“在同一时刻比较”和“观察练习”。鼓风机式可切换吸气时的循环，并按路径查看粒子数。 |
+| 1.10（候选版） | 2026-12-13 | 新增“在同一时刻比较”和“观察练习”。鼓风机式可切换吸气时的循环，并查看各路径粒子数和前15次呼吸的比较表。 |
 | 1.9 | 2026-11-08 | 新增中文（繁体・台湾）版。 |
 | 1.8 | 2026-11-08 | 新增中文（简体）版。 |
 | 1.7 | 2026-11-05 | 根据平林刚医生的建议，在“看点”中加入通气期间更换吸收剂和回路气体不足的说明。 |
@@ -473,7 +473,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 - **使用說明**：點選「使用說明」按鈕（或按 <kbd>?</kbd> 鍵），畫面上會有手指移動，依序示範操作。第一次開啟時會自動顯示
 - **重點**包含 10 個主題、32 步。可依主題查看，也可從零件清單開啟說明。
 - **在同一時刻比較**會暫停播放並在切換類型時保留時間。觀察練習從活塞式吸氣第 1 秒開始，比較機械通氣與手動通氣。重新開始此情境可清除目前情境的追蹤與吸收劑更換紀錄，在 0 秒暫停。
-- **情境連結**可複製類型、通氣方式、流量與第一次呼吸內的時刻（如 `?type=pistonMan&phase=1`），不含更換紀錄。本機連結需要相同的檔案路徑。擷取畫面參數 `t` 的範圍為 0 至 3600 秒。
+- **情境連結**可複製類型、通氣方式、流量與第一次呼吸內的時刻（如 `?type=pistonMan&phase=1`），不含累計值與更換紀錄。鼓風機式機械通氣另提供前15次呼吸的比較表連結。本機連結需要相同的檔案路徑。擷取畫面參數 `t` 的範圍為 0 至 3600 秒。
 - **點選部件名稱**：點選帶有點狀底線的名稱，會放大該部件並簡要說明其作用。可用「上一個・下一個」依氣體流動的順序瀏覽部件
 - **時間軸**：點選吸氣、吐氣的時間軸，會停在該時刻並說明此時發生的情況
 - **詳細說明**：呼吸器的分類與 4 種類型的比較、吸收劑消耗的詳細說明
@@ -533,7 +533,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 | 版本 | 日期 | 主要變更 |
 |---|---|---|
-| 1.10（候選版） | 2026-12-13 | 新增「在同一時刻比較」與「觀察練習」。鼓風機式可切換吸氣時的循環，並依路徑查看粒子數。 |
+| 1.10（候選版） | 2026-12-13 | 新增「在同一時刻比較」與「觀察練習」。鼓風機式可切換吸氣時的循環，並查看各路徑粒子數與前15次呼吸的比較表。 |
 | 1.9 | 2026-11-08 | 新增中文（繁體・臺灣）版。 |
 | 1.8 | 2026-11-08 | 新增中文（簡體）版。 |
 | 1.7 | 2026-11-05 | 依平林剛醫師的建議，在「重點」中加入通氣期間更換吸收劑與迴路氣體不足的說明。 |

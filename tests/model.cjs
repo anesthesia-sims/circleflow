@@ -16,7 +16,7 @@ const classes = {bellows: BellowsSim, piston: PistonSim, blower: BlowerSim, refl
 // 30 呼吸平均（粒）、使い切りの呼吸（null はこの検査の 55 呼吸以内に使い切らない）
 const baseline = {
   bellows: [13,null], bellowsLow: [13.20,23], bellowsMan: [13,null], bellowsLowMan: [13.20,23],
-  piston: [13,36], pistonLow: [13,19], pistonMan: [13,null], pistonLowMan: [13,25],
+  piston: [13,36], pistonLow: [13.03,19], pistonMan: [13,null], pistonLowMan: [13,25],
   blower: [13,22], blowerLow: [13,21], blowerMan: [12.93,null], blowerLowMan: [12.97,24],
   reflector: [13,null], reflectorLow: [12.90,23], reflectorMan: [13,null], reflectorLowMan: [12.97,23],
   reflectorShort: [12.70,33]
@@ -79,6 +79,28 @@ for (const [name,[mean,full]] of Object.entries(baseline)) test(name, () => {
   assert(s.snapshot()===reference,'交換を含む巻き戻しで状態が異なる');
   console.log('PASS',name,'VT',vt,'使い切り',exhausted??'55呼吸超','灰色の肺流入(30呼吸)',gray30,
     firstGray===null?'':'初回 '+firstGray.toFixed(2)+'秒');
+});
+test('ピストン式の呼吸相とピストン行程',()=>{
+  const g=JSON.parse(read('build','ja','pistonLow.json'));
+  const s=make('pistonLow',g), {DT,breathTime}=CircleFlowSim;
+  for(const cycle of [-6,-1,0,1,2,9,100,599]){
+    const start=cycle*g.CYC;
+    for(const [time,prev,next] of [[2,'i','e1'],[3.6,'e1','e2'],[5.7,'e2','e3'],[6,'e3','i']]){
+      for(const step of [-1,0,1]){
+        const t=start+time+step*DT;
+        assert.equal(s.phase(s.tc(t)),step<0?prev:next);
+        assert.equal(s.phase(breathTime(t,g.CYC)),step<0?prev:next);
+      }
+    }
+    let drawn=0,delivered=0;
+    for(let i=0;i<s.STEPS_PER_CYC;i++){
+      const v=s.flows(s.tc(start+i*DT)).P/s.spc.P;
+      drawn+=Math.max(0,v)*DT;
+      delivered+=Math.max(0,-v)*DT;
+    }
+    assert(Math.abs(drawn-g.VT_P)<1e-9 && Math.abs(delivered-g.VT_P)<1e-9);
+  }
+  console.log('PASS ピストンの呼吸相境界と吸引・送出量');
 });
 test('バイパス',()=>{
   const geo=JSON.parse(read('build','ja','bellowsLow.json'));

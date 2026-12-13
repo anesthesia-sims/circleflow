@@ -44,6 +44,13 @@ async function run(engine) {
             get('cardX').click();
           }
         }
+        const compare=()=>get('compare').getAttribute('aria-pressed');
+        get('practice').click();get('endExercise').click();
+        check(compare()==='false','restore comparison off');
+        get('compare').click();get('practice').click();get('practice').click();
+        check(compare()==='true','restore comparison on');
+        get('practice').click();get('compare').click();
+        check(compare()==='false' && get('exercise').hidden,'exit by comparison');
         get('practice').click(); await frame();
         check(!get('fig-piston').hidden && get('tlBar').getAttribute('aria-valuenow')==='1.00','exercise');
         document.querySelector('[data-vent="man"]').click(); await frame();
@@ -53,6 +60,7 @@ async function run(engine) {
         get('cardX').click();
         document.querySelector('[data-type="blower"]').click();await frame();
         check(get('tlBar').getAttribute('aria-valuenow')==='1.00','compare');
+        check(compare()==='false' && get('exercise').hidden,'exit by family');
         document.querySelector('[data-type="piston"]').click();await frame();
         check(get('fig-pistonMan').querySelector('svg').lastElementChild.getAttribute('fill-opacity')==='0','dim');
         get('sceneLink').click();
@@ -95,10 +103,31 @@ async function run(engine) {
       assert(open[0]===-9 && open[1]===-9 && open[2]<0.5,JSON.stringify(open));
       await p.locator('#sceneLink').click();
       const url=await p.locator('#shareURL').inputValue();
+      const sampleUrl=await p.inputValue('#sampleURL');
+      assert.equal(new URL(sampleUrl).searchParams.get('view'),'sample');
+      await p.locator('#tlBar').press('ArrowRight'); await settle();
+      assert(await p.locator('#shareBox').isHidden());
+      await p.selectOption('#parts','expValve');
+      assert(await p.evaluate(()=>document.getElementById('cardTxt').textContent===LESSON.expOpen));
+      await p.locator('#cardX').click();
       assert.equal(new URL(url).searchParams.get('insp'),'1');
       assert.equal(new URL(url).searchParams.get('phase'),'1.6');
       await toggle.uncheck(); await settle();
       assert.deepEqual(await plates(),[0,0,1]);
+      await p.evaluate(()=>document.querySelector('#fig-blower text[data-term="expValve"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
+      assert(await p.evaluate(()=>document.getElementById('cardTxt').textContent===TERMS.expValve.text));
+      await p.setViewportSize({width:390,height:844});
+      await p.goto(sampleUrl); await settle();
+      assert(await p.evaluate(()=>document.activeElement.matches('#sampleBox summary') && document.getElementById('sampleBox').open));
+      assert(await p.evaluate(()=>{
+        const sheet=document.querySelector('.sheet'), r=document.querySelector('#sampleBox summary').getBoundingClientRect();
+        return sheet.scrollWidth<=sheet.clientWidth+1 && r.top>=0 && r.bottom<=innerHeight &&
+          [...document.querySelectorAll('#sampleBox td')].every(td=>td.scrollWidth<=td.clientWidth+1);
+      }),'mobile sample table');
+      await p.keyboard.press('Escape');
+      assert.equal(await p.evaluate(()=>document.activeElement.id),'sampleLink');
+      await p.goto(file+'?type=blowerLow&phase=1.6&insp=1&term=expValve'); await settle();
+      assert(await p.evaluate(()=>document.getElementById('cardTxt').textContent===LESSON.expOpen));
       await p.goto(url); await settle();
       assert(await toggle.isChecked());
       assert.equal(await p.locator('#circCount').textContent(),'1');
@@ -108,6 +137,12 @@ async function run(engine) {
       await p.goto(file+'?type=blowerMan&phase=1&insp=1'); await settle();
       assert(await toggle.isHidden());
       await p.setViewportSize({width:375,height:812}); await settle();
+      await p.locator('#moreBtn').click();await settle();
+      assert(await p.evaluate(()=>{
+        const sheet=document.querySelector('.sheet'),table=document.querySelector('.typeTable');
+        return sheet.scrollWidth<=sheet.clientWidth+1 && table.scrollWidth>table.clientWidth;
+      }),'only type table scrolls');
+      await p.keyboard.press('Escape');
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
       await p.goto(file+'?type=blower&phase=5');
       await settle();
@@ -127,7 +162,7 @@ async function run(engine) {
       assert.equal(await counts.count(),0);
       await p.locator('#moreBtn').click();
       await p.locator('#sampleBox summary').click();
-      assert.deepEqual(await p.locator('#sampleBox td:last-child').allTextContents(),['+12','+8.15','+2','+3.59']);
+      assert.deepEqual(await p.locator('#sampleBox td:last-child').allTextContents(),['+8.13','+8.15','+12','+3.60','+3.59','+2']);
       assert(await p.locator('#sampleBox').evaluate(b=>b.scrollWidth<=b.clientWidth+1));
       await p.locator('#sampleBox summary').click();
       await p.locator('#outBox summary').click();
@@ -167,6 +202,34 @@ async function run(engine) {
     }
     const file=pathToFileURL(path.join(root,'index.html')).href;
     await p.setViewportSize({width:1200,height:850});
+    await p.goto(file+'?type=piston&phase=3.6');await settle();
+    const slider=p.locator('#tlBar');
+    await slider.press('ArrowLeft');await settle();
+    assert.match(await p.textContent('#cardTtl'),/呼気①/);
+    await slider.press('ArrowRight');await settle();
+    assert.match(await p.textContent('#cardTtl'),/呼気②/);
+    assert.match(await slider.getAttribute('aria-valuetext'),/呼気②/);
+    await p.locator('#sceneLink').click();
+    assert.equal(new URL(await p.inputValue('#shareURL')).searchParams.get('phase'),'3.6');
+    await slider.press('End');await settle();assert(await p.locator('#shareBox').isHidden());
+    await p.locator('#sceneLink').click();await p.locator('#tlBar').click();
+    assert(await p.locator('#shareBox').isHidden());
+    await p.goto(file+'?type=blowerLow&phase=1.6&insp=1');await settle();
+    await p.locator('#sampleLink').click(); await p.keyboard.press('Escape');
+    assert(await p.evaluate(()=>document.getElementById('play').getAttribute('aria-label')===L.play));
+    await p.locator('#sceneLink').click();await p.locator('#play').click();
+    assert(await p.locator('#shareBox').isHidden());
+    await p.locator('[data-speed="16"]').click();await p.locator('#moreBtn').click();
+    const read=()=>p.evaluate(()=>['absEl','absPct','circCount','tout'].map(id=>document.getElementById(id).textContent));
+    await settle();const paused=await read();await p.waitForTimeout(550);
+    assert.deepEqual(await read(),paused);
+    await p.locator('#moreX').click();
+    await p.waitForFunction(x=>document.getElementById('absEl').textContent!==x,paused[0]);
+    await p.locator('#play').click();await p.locator('#absMeter').click();
+    const totals=await p.textContent('.routeCount');
+    await p.locator('#absSwap').click();await settle();
+    assert.equal(await p.textContent('#absPct'),'0%');
+    assert.equal(await p.textContent('.routeCount'),totals);
     await p.goto(file+'?type=bellowsLow&phase=1.9');
     await p.locator('#tlBar').press('ArrowRight'); await settle();
     assert.match(await p.locator('#cardTtl').textContent(),/呼気/);

@@ -50,6 +50,7 @@ BODY_MID = r"""
 </div>
 <div id="circRow" class="lessonNote chrome" hidden>
   <label><input type="checkbox" id="circToggle" aria-describedby="circHelp"> <strong id="circName"></strong></label>
+  <button id="sampleLink" aria-haspopup="dialog"></button>
   <span id="circReadout" hidden><span id="circLabel"></span> <b id="circCount">0</b></span>
   <div id="circHelp"></div>
 </div>
@@ -59,7 +60,9 @@ BODY_MID = r"""
   <button id="resetScene"></button><button id="sceneLink"></button>
 </div>
 <div id="exercise" class="lessonNote chrome" hidden><span id="question"></span> <button id="hint"></button> <button id="endExercise"></button></div>
-<div id="shareBox" class="lessonNote chrome" hidden><label><span id="shareText"></span><input id="shareURL" readonly></label><button id="closeShare"></button></div>
+<div id="shareBox" class="lessonNote chrome" hidden><label><span id="shareText"></span><input id="shareURL" readonly></label>
+  <label id="shareSample" hidden><span id="shareSampleLabel"></span><input id="sampleURL" readonly></label>
+  <button id="closeShare"></button></div>
 <footer class="foot chrome">
   CircleFlow © 2026 朝元雅明（Masaaki Asamoto）。プログラムは <a href="https://opensource.org/license/mit" rel="license">MIT</a>、図と文章は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja" rel="license">CC BY 4.0</a>。ソースコード：<a href="https://github.com/anesthesia-sims/circleflow">GitHub（anesthesia-sims/circleflow）</a>。版 @@VERSION@@<br>
   教育用の模式図で、臨床の判断や機器の操作に用いるものではありません。特定のメーカーとは関係ありません。@@COUNTNOTE@@<br>
@@ -71,7 +74,8 @@ BODY_MID = r"""
   <button class="x" id="moreX" aria-label="閉じる">✕</button>
   <h2>人工呼吸器の分類</h2>
   <p>麻酔器の人工呼吸器は、患者のガスをためる場所と、それを押す力で分けられます。<b>ベローズ式</b>は、硬い箱の中のベローズにためたガスを駆動ガス（O₂ か空気）で押す方式で、駆動ガスの通り道が患者のガスの回路と別にある双回路です。呼気のときにベローズが上がる上昇式と下がる下降式があり、下降式は回路が外れてもベローズが動き続けて気づきにくいため、現在の機種はほぼ上昇式です。<b>ピストン式</b>は、シリンダーの中のピストンをモーターで動かす方式で、駆動ガスの回路がない単回路です。ためる場所は呼吸バッグになります。<b>ブロワ（タービン）式</b>は、回路の中に置いた小さなファンを高速で回して流れと圧を作る単回路の方式で、ためる場所はピストン式と同じく呼吸バッグです。ためたガスを押し出す部品がなく、ピストンのように吸い込み直す動きもいりません（Dräger Perseus・Zeus など）。<b>ボリュームリフレクタ式</b>は、長い管（リフレクタ）にためたガスをリフレクタガス（O₂）の流れで押し出す方式で、動く部品がありません。この図では、この 4 つの方式をすべて扱います。</p>
-  <h2>方式の違い</h2>
+  <h2 id=typeHeading>方式の違い</h2>
+  <div class="typeTable" tabindex="0" role="region" aria-labelledby="typeHeading">
   <table>
     <tr><th></th><th>ベローズ式（上昇式）</th><th>ピストン式</th><th>ボリュームリフレクタ式</th><th>ブロワ（タービン）式</th></tr>
     <tr><td>新鮮ガスの作り方</td><td>流量計とニードル弁、可変バイパス式の気化器</td><td>流量計とニードル弁、可変バイパス式の気化器</td><td>ガスごとの電子制御のガスモジュールと、注入式の気化器</td><td>電子制御のガスミキサー（ガスごとのモジュール）と、可変バイパス式の気化器</td></tr>
@@ -84,6 +88,7 @@ BODY_MID = r"""
     <tr><td>新鮮ガスを減らしたときの 1 回換気量</td><td>ベローズが押し出す量が同じなら、吸気中に加わる新鮮ガスのぶん減る（現代の機種は補正する。この図でもベローズが押し出す量を増やして同じにしている）</td><td>変わらない（デカップリング弁があり、患者へ送るのはピストンが押し出す量だけ）</td><td>変わらない（リフレクタガスで押し出す量を増やす）</td><td>変わらない（流量センサーで測り、ブロワが引く量を増やす）</td></tr>
     <tr><td>呼気終末の回路内圧</td><td>余剰ガス弁の開放圧（2〜3 cmH₂O）が残る</td><td>PEEP/Pmax 弁の設定値まで下がる（設定 0 なら 0 付近）</td><td>PEEP/APL 弁で設定した PEEP</td><td>PEEP/Pmax 弁の設定値まで下がる（設定 0 なら 0 付近）</td></tr>
   </table>
+  </div>
   <h2>設計の考え方</h2>
   <p>ベローズ式（上昇式）は、ベローズが上がりきらないとそのぶん次の吸気が減る代わりに、ガスを能動的に吸い込む機構がないので人工呼吸器の側から患者の気道を陰圧にすることがなく、離断や大きなリークではベローズが上がらなくなって異常に気づきやすい、安全を優先した設計です。ピストン式は、ガスを吸い込む動きによって陰圧が生じうる構造を、新鮮ガス・デカップリングや弁などの制御で補い、正確な換気量や多様な換気モードを実現しています。ボリュームリフレクタ式は、ピストンの代わりに O₂ の流れでガスを押し、長い管の中で押すガスと患者のガスをほとんど混ざらないまま隣り合わせる設計です。吸い込む動きがないので陰圧は起こりにくく、動く部品もありません。ブロワ式は、回路の中に置いた小さなファンで流れと圧を作ります。ためたガスを押し出す部品も、ピストンのように吸い込み直す動きもいらず、圧の発生器なので圧支持や自発呼吸との同期に向きます。</p>
   <h2>用手換気</h2>

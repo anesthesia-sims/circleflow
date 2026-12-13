@@ -67,7 +67,12 @@
     // ---------- 時刻と場面 ----------
     get t() { return this.n * DT; }
     tc(t) { const c = this.CYC; return ((t % c) + c) % c; }
-    phase(tc) { return tc < this.TI ? "i" : this.manual || tc < this.T2 ? "e1" : tc < this.T3 ? "e2" : "e3"; }
+    phase(tc) {
+      // 3.6 秒が剰余で 3.599999… になってもバーと同じ刻みで呼気②へ移る。
+      // 流速の連続関数や粒の位置に渡す時刻は丸めない。
+      const c = window.CircleFlowSim.breathTime(tc, this.CYC);
+      return c < this.TI ? "i" : this.manual || c < this.T2 ? "e1" : c < this.T3 ? "e2" : "e3";
+    }
     phaseStart(ph) { return { i: 0, e1: this.TI, e2: this.T2, e3: this.T3 }[ph]; }
 
     exhFrac(dt) {

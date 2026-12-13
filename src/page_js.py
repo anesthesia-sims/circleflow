@@ -178,6 +178,7 @@ MAIN_JS = r"""
   let focus = null;                                               // {kind:'term', id} または {kind:'phase'}
   const textOf = id => {
     if (id === 'exhausted') return L.exhausted;
+    if (id === 'expValve' && sim.inspCirc) return LESSON.expOpen;
     if (id === 'decouple' && man) return L.manualDecouple;
     const text = TERMS[id].text;
     return typeof text === 'string' ? text : (text[family(type)] ?? text.piston ?? text.bellows);
@@ -261,6 +262,7 @@ MAIN_JS = r"""
     });
     tlCur = document.createElement('i'); tlBar.appendChild(tlCur);
   };
+  const currentTime = () => window.CircleFlowSim.breathTime(t, CYC);
   const phaseAt = c => PHASES[type].find(([, a, e]) => c >= a && c < e) || PHASES[type][0];
 
   const show = tp => {
@@ -300,6 +302,7 @@ MAIN_JS = r"""
   const ICON_PAUSE = '<svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.6" height="12" fill="#fff"/><rect x="9.4" y="2" width="3.6" height="12" fill="#fff"/></svg>';
   const ICON_PLAY = '<svg viewBox="0 0 16 16"><path d="M4 2 L14 8 L4 14 Z" fill="#fff"/></svg>';
   const setPlaying = p => {
+    if (p) $('shareBox').hidden = true;
     if (p !== playing) last = null;
     playing = p;
     requestDraw();
@@ -331,7 +334,7 @@ MAIN_JS = r"""
     drawSim(t); updateTrack(); updateAbs(t);
     if (sim.inspCirc && $('circCount').textContent !== String(sim.inspPassed))
       $('circCount').textContent = sim.inspPassed;
-    const c = ((t % CYC) + CYC) % CYC;
+    const c = currentTime();
     if (focus?.kind === 'phase' && focus.ph !== phaseAt(c)) openPhase(phaseAt(c));
     tlCur.style.left = (c / CYC * 100).toFixed(2) + '%';
     tlBar.setAttribute('aria-valuenow', c.toFixed(2));
@@ -454,13 +457,14 @@ MAIN_JS = r"""
   // 時刻のバー：押す・ずらすとその時刻で止まり、離すとその場面の説明を出す
   let dragging = false;
   const setFromX = x => {
+    $('shareBox').hidden = true;
     const r = tlBar.getBoundingClientRect();
     requestDraw();
     t = Math.floor(t / CYC) * CYC + Math.max(0, Math.min(CYC - 0.01, (x - r.left) / r.width * CYC));
   };
   tlBar.addEventListener('pointerdown', e => { dragging = true; tlBar.setPointerCapture(e.pointerId); setPlaying(false); setFromX(e.clientX); });
   tlBar.addEventListener('pointermove', e => { if (dragging) setFromX(e.clientX); });
-  tlBar.addEventListener('pointerup', () => { if (!dragging) return; dragging = false; openPhase(phaseAt(((t % CYC) + CYC) % CYC)); });
+  tlBar.addEventListener('pointerup', () => { if (!dragging) return; dragging = false; openPhase(phaseAt(currentTime())); });
 
   tlBar.addEventListener('pointercancel', () => { dragging = false; });
   // 比較中だけ方式を変えても同じ時刻で一時停止する。
@@ -488,13 +492,30 @@ MAIN_JS = r"""
   // くわしい解説
   const more = $('more');
   const wrap = document.querySelector('.wrap');
-  const openMore = () => {
-    more.inert = false; wrap.inert = true; more.classList.add('show'); $('moreX').focus();
+  let resumeMore = false, moreOpener;
+  const openMore = e => {
+    moreOpener = e.currentTarget;
+    resumeMore = playing;
+    setPlaying(false);
+    more.inert = false; wrap.inert = true; more.classList.add('show');
+    if (moreOpener === $('sampleLink')) {
+      const sample = $('sampleBox'), heading = sample.querySelector('summary');
+      sample.open = true;
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:'start'});
+    } else {
+      $('moreX').focus();
+      more.querySelector('.sheet').scrollTop = 0;
+    }
   };
   const closeMore = () => {
     if (!more.classList.contains('show')) return;
-    more.inert = true; wrap.inert = false; more.classList.remove('show'); $('moreBtn').focus();
+    more.inert = true; wrap.inert = false; more.classList.remove('show');
+    moreOpener.focus({preventScroll:true});
+    setPlaying(resumeMore);
   };
+  $('sampleLink').textContent = LESSON.sampleLink;
+  $('sampleLink').onclick = openMore;
   $('moreBtn').onclick = openMore; $('moreX').onclick = closeMore;
   more.addEventListener('click', e => { if (e.target === more) closeMore(); });
 
@@ -673,6 +694,7 @@ MAIN_JS = r"""
     let opener, savedSims = null;
     const open = (kind, start = 0) => {
       if (tour.isOpen) return;
+      $('shareBox').hidden = true;
       opener = document.activeElement;
       if (kind === 'hl') {
         // 見どころを利用者の交換履歴から独立させる。
@@ -775,14 +797,16 @@ MAIN_JS = r"""
       const j = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length-1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
       tabs[j].click(); tabs[j].focus(); return;
     }
+    if (['ArrowLeft','ArrowRight'].includes(e.key) ||
+        (e.target === tlBar && ['ArrowUp','ArrowDown','Home','End'].includes(e.key))) $('shareBox').hidden = true;
     if (e.target === tlBar && ['Home','End'].includes(e.key)) {
       e.preventDefault(); t = Math.floor(t / CYC) * CYC + (e.key === 'End' ? CYC - 0.01 : 0);
-      setPlaying(false); openPhase(phaseAt(t % CYC)); return;
+      setPlaying(false); openPhase(phaseAt(currentTime())); return;
     }
     if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
     if (e.key === 'ArrowRight' || (e.target === tlBar && e.key === 'ArrowUp')) { e.preventDefault(); t = Math.round((t + 0.1) * 10000) / 10000; setPlaying(false); }
     if (e.key === 'ArrowLeft' || (e.target === tlBar && e.key === 'ArrowDown')) { e.preventDefault(); t = Math.max(0, Math.round((t - 0.1) * 10000) / 10000); setPlaying(false); }
-    if (e.target === tlBar && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key) && focus?.kind !== 'phase') openPhase(phaseAt(t % CYC));
+    if (e.target === tlBar && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key) && focus?.kind !== 'phase') openPhase(phaseAt(currentTime()));
     if (e.key === '?') tour.open();
   });
   // ---------- 上の帯（題名・言語・使い方など）が入りきらないとき、段階的に短くする（2026-11-08） ----------
@@ -834,18 +858,25 @@ MAIN_JS = r"""
     const id = e.target.value; e.target.value = '';
     if (id) { openTerm(id); stage.scrollIntoView({block:'nearest'}); }
   };
+  let compareBeforePractice = false;
   const setPractice = on => {
-    $('practice').setAttribute('aria-pressed', on);
-    $('exercise').hidden = !on;
+    const active = !$('exercise').hidden;
+    if (on !== active) {
+      if (on) compareBeforePractice = comparing();
+      $('compare').setAttribute('aria-pressed', on || compareBeforePractice);
+      $('practice').setAttribute('aria-pressed', on);
+      $('exercise').hidden = !on;
+    }
   };
   $('compare').onclick = () => {
     const on = !comparing();
+    if (!on) setPractice(false);
     $('compare').setAttribute('aria-pressed', on);
-    if (on) setPlaying(false); else setPractice(false);
+    if (on) setPlaying(false);
   };
   $('practice').onclick = () => {
     if (!$('exercise').hidden) { setPractice(false); return; }
-    setPractice(true); $('compare').setAttribute('aria-pressed', 'true');
+    setPractice(true);
     t = 1; setPlaying(false); show('piston');
     if (narrowMq.matches) setRange('circuit', false);
     $('exercise').scrollIntoView({block:'nearest'});
@@ -863,13 +894,19 @@ MAIN_JS = r"""
   $('sceneLink').onclick = () => {
     setPlaying(false);
     const url = new URL(location.href);
-    url.search = new URLSearchParams({type, phase: String(Math.floor((t % CYC) * 1000) / 1000)});
+    url.search = new URLSearchParams({type, phase: String(+currentTime().toFixed(9))});
     if (sim.inspCirc) url.searchParams.set('insp','1');
     url.hash = '';
     $('shareURL').value = url.href; $('shareBox').hidden = false;
+    $('shareSample').hidden = !blowerScenes.includes(type);
+    if (!$('shareSample').hidden) {
+      $('shareSampleLabel').textContent = LESSON.sampleLink;
+      url.searchParams.set('view','sample');
+      $('sampleURL').value = url.href;
+    }
     $('shareURL').focus(); $('shareURL').select();
   };
-  $('shareURL').onclick = e => e.target.select();
+  $('shareURL').onclick = $('sampleURL').onclick = e => e.target.select();
   show(type);
   applyNarrow();
   if (!narrowMq.matches) setRange('all', false);
@@ -881,7 +918,8 @@ MAIN_JS = r"""
   let seen = false;
   try { seen = localStorage.getItem('circleflow-tour-seen') === '1'; } catch (e) {}
   const id = q.get('term');
-  if (id && (id === 'particles' || termsHere().includes(id))) openTerm(id);
+  if (q.get('view') === 'sample' && blowerScenes.includes(type)) $('sampleLink').click();
+  else if (id && (id === 'particles' || termsHere().includes(id))) openTerm(id);
   else if (!seen && !q.has('notour') && !frozen && !id && !reduceMotion.matches) {
     const intro = setTimeout(() => tour.open(), 700);
     for (const ev of ['pointerdown', 'keydown', 'click', 'wheel']) {

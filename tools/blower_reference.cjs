@@ -56,9 +56,9 @@ class Tube {
 const near=(a,b,label)=>{if(abs(a-b)>1e-7) throw Error(label+' '+a+' != '+b);};
 function run(g,{div=1,phase=0.5,mode='fine',hz=120,watch=15,stop=35,warm=6,mix=1,diagnostics=false,spillAt=g.tubeCapacity.H}={}) {
   assert(g.kind==='blower' && !g.manual && g.CIRC>0);
-  // 吸気の循環分は Y で分け、呼気側 C から全量を F へ戻す。連続流近似でのみ扱う。
+  // 吸気の循環分は Y で分け、呼気側 C から全量を F へ戻す。細分計算でも、吸気から呼気へ端数を持ち越す。
   const ci=g.inspCirc??0;
-  assert(Number.isFinite(ci) && ci>=0 && (ci===0 || mode==='continuous'));
+  assert(Number.isFinite(ci) && ci>=0 && (ci===0 || mode!=='pulse'));
   assert(['fine','pulse','continuous'].includes(mode));
   assert(Number.isInteger(div)&&div>0&&Number.isInteger(hz)&&hz>0&&phase>=0&&phase<1);
   assert(stop>=watch&&watch>0 && [warm,stop,watch].every(Number.isInteger) && warm>=0);
@@ -99,12 +99,14 @@ function run(g,{div=1,phase=0.5,mode='fine',hz=120,watch=15,stop=35,warm=6,mix=1
     const startMass=diagnostics?expiredStock():0;
     let delivered=0, removed=0, spill=0, peak=-1, filled=false;
     const observe=breath>=0&&breath<watch;
-    const offset=breath*c*(cyc-ti)*div+0.5;
-    const carry=offset-floor(offset);
+    const offset=breath*(ci*ti+c*(cyc-ti))*div+0.5;
     let supplyN=0, lung=0, vented=0, returned=0;
     for(const insp of [true,false]){
       let prevB=0, prevH=0, prevA=0, prevC=0, prevF=0, routed=0;
       const steps=insp?nI:nE;
+      const start=offset+(insp?0:ci*ti*div);
+      const carry=start-floor(start);
+      const lastA=count(vt+ci*ti,carry);
       const lastC=count(vt+(fg+c)*(cyc-ti),carry);
       for(let i=1;i<=steps;i++){
         const t=i*dt, time=insp?t:ti+t;
@@ -113,7 +115,7 @@ function run(g,{div=1,phase=0.5,mode='fine',hz=120,watch=15,stop=35,warm=6,mix=1
         const volQ=(insp?ci:c)*t;
         const b=count(volB), h=count(volH);
         const a=count((insp?volB:fg*t)+volQ,carry);
-        const cc=insp?volQ:count(volH+volQ,carry);
+        const cc=insp?count(volQ,carry):count(volH+volQ,carry);
         const f=count(insp?volH+volQ:volQ,carry);
         const src=cont?fg*time:floor(time*fg*srcScale+1-shift+1e-10)/srcScale;
         const ds=src-supplyN, db=b-prevB, dh=h-prevH, da=a-prevA, dc=cc-prevC, df=f-prevF;
@@ -128,13 +130,22 @@ function run(g,{div=1,phase=0.5,mode='fine',hz=120,watch=15,stop=35,warm=6,mix=1
         else { A.put(df,wx); A.put(ds,observe?label:clean); }
         W.put(df,fx);
         if(insp){
-          B.put(ci?db:da,ax);
+          // 連続流では同時、細分した粒では A の出口を通った時点で Y の分岐を決める。
+          // C の出口は C 自身の積算流量で進める。相の端で双方の通過量を照合する。
+          let side=0;
           if(ci){
-            near(da,db+dc,'吸気 Y 分岐');
-            near(df,dh+dc,'吸気 F 合流');
-            C.put(dc,ax);
-            routed+=dc;
+            if(cont){
+              near(da,db+dc,'吸気 Y 分岐');
+              near(df,dh+dc,'吸気 F 合流');
+              side=dc;
+            } else {
+              const due=a===lastA?count(ci*ti,carry):cc;
+              if(da && due>routed+1e-9) side=da;
+            }
+            C.put(side,ax);
+            routed+=side;
           }
+          B.put(da-side,ax);
           lung+=db;
           inspired+=db*bx.tag;
           // 肺胞への初回流入でラベルを回収。呼気はすべて CO₂ ありとして戻す。
@@ -200,7 +211,13 @@ function run(g,{div=1,phase=0.5,mode='fine',hz=120,watch=15,stop=35,warm=6,mix=1
           returned+=db;
         }
       }
-      if(cont) near(routed,insp?ci*ti:c*(cyc-ti),'相別循環量');
+      const expected=count(insp?ci*ti:c*(cyc-ti),carry);
+      near(routed,expected,'相別循環量');
+      if(insp) {
+        near(routed,prevC,'吸気 C 出口');
+        near(prevA,prevB+routed,'吸気 Y 総量');
+        near(prevF,prevH+prevC,'吸気 F 総量');
+      }
       circulation+=routed;
     }
     if(layers){

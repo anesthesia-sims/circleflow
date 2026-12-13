@@ -10,6 +10,7 @@ done
 node tests/model.cjs || status=1
 node tools/blower_audit.cjs --inspiration || status=1
 node tests/reference.cjs || status=1
+node tests/precision.cjs || status=1
 node tests/mixing.cjs || status=1
 node tests/outlet.cjs || status=1
 exit $status

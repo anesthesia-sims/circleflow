@@ -19,7 +19,7 @@
 <meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:locale:alternate" content="zh_TW">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": ["LearningResource", "WebApplication"], "name": "CircleFlow：麻酔器と呼吸回路のガスの流れ", "description": "麻酔器と呼吸回路の中のガスを、1 粒ずつ動く粒で見せる無料の教育用シミュレーター。ベローズ式・ピストン式・ブロワ（タービン）式・ボリュームリフレクタ式の 4 方式、17 場面。ブラウザで動きます。", "url": "https://anesthesia-sims.github.io/circleflow/", "image": "https://anesthesia-sims.github.io/circleflow/docs/og-ja.png", "inLanguage": "ja", "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "learningResourceType": "Simulation", "applicationCategory": "EducationalApplication", "operatingSystem": "Any (web browser)", "softwareVersion": "1.10.0-rc.8", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "audience": [{"@type": "EducationalAudience", "audienceType": "Medical students"}, {"@type": "EducationalAudience", "audienceType": "Anesthesiology residents"}, {"@type": "EducationalAudience", "audienceType": "Clinical engineers"}, {"@type": "EducationalAudience", "audienceType": "Nurse anesthetists"}, {"@type": "EducationalAudience", "audienceType": "Respiratory therapists"}], "about": ["Anesthesia machine", "Breathing circuit (circle system)", "Anesthesia ventilator", "CO2 absorber"], "keywords": "anesthesia machine, breathing circuit, circle system, ventilator, bellows, piston, blower, volume reflector, medical education, simulation", "author": {"@type": "Person", "name": "Masaaki Asamoto", "alternateName": "朝元雅明", "sameAs": ["https://orcid.org/0000-0002-0770-2860", "https://researchmap.jp/masaaki_asamoto"], "affiliation": {"@type": "Organization", "name": "Department of Anesthesiology, Graduate School of Medicine, The University of Tokyo"}}, "identifier": "https://doi.org/10.5281/zenodo.24050136", "sameAs": ["https://doi.org/10.5281/zenodo.24050136", "https://github.com/anesthesia-sims/circleflow"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": ["LearningResource", "WebApplication"], "name": "CircleFlow：麻酔器と呼吸回路のガスの流れ", "description": "麻酔器と呼吸回路の中のガスを、1 粒ずつ動く粒で見せる無料の教育用シミュレーター。ベローズ式・ピストン式・ブロワ（タービン）式・ボリュームリフレクタ式の 4 方式、17 場面。ブラウザで動きます。", "url": "https://anesthesia-sims.github.io/circleflow/", "image": "https://anesthesia-sims.github.io/circleflow/docs/og-ja.png", "inLanguage": "ja", "isAccessibleForFree": true, "license": "https://creativecommons.org/licenses/by/4.0/", "learningResourceType": "Simulation", "applicationCategory": "EducationalApplication", "operatingSystem": "Any (web browser)", "softwareVersion": "1.10.0-rc.9", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "audience": [{"@type": "EducationalAudience", "audienceType": "Medical students"}, {"@type": "EducationalAudience", "audienceType": "Anesthesiology residents"}, {"@type": "EducationalAudience", "audienceType": "Clinical engineers"}, {"@type": "EducationalAudience", "audienceType": "Nurse anesthetists"}, {"@type": "EducationalAudience", "audienceType": "Respiratory therapists"}], "about": ["Anesthesia machine", "Breathing circuit (circle system)", "Anesthesia ventilator", "CO2 absorber"], "keywords": "anesthesia machine, breathing circuit, circle system, ventilator, bellows, piston, blower, volume reflector, medical education, simulation", "author": {"@type": "Person", "name": "Masaaki Asamoto", "alternateName": "朝元雅明", "sameAs": ["https://orcid.org/0000-0002-0770-2860", "https://researchmap.jp/masaaki_asamoto"], "affiliation": {"@type": "Organization", "name": "Department of Anesthesiology, Graduate School of Medicine, The University of Tokyo"}}, "identifier": "https://doi.org/10.5281/zenodo.24050136", "sameAs": ["https://doi.org/10.5281/zenodo.24050136", "https://github.com/anesthesia-sims/circleflow"]}</script>
 <link rel="alternate" hreflang="en" href="https://anesthesia-sims.github.io/circleflow/en/">
 <link rel="alternate" hreflang="ja" href="https://anesthesia-sims.github.io/circleflow/">
 <link rel="alternate" hreflang="zh-TW" href="https://anesthesia-sims.github.io/circleflow/zh-tw/">
@@ -27,7 +27,7 @@
 <link rel="alternate" hreflang="x-default" href="https://anesthesia-sims.github.io/circleflow/">
 
 <script>if (self !== top) document.documentElement.classList.add('embedded');</script>
-<script>(() => { if (location.protocol !== 'http:' && location.protocol !== 'https:') return; const V = '1.10.0-rc.8';
+<script>(() => { if (location.protocol !== 'http:' && location.protocol !== 'https:') return; const V = '1.10.0-rc.9';
   fetch(new URL('VERSION', location.href), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
     v = v.trim(); if (!v || v === V || performance.now() > 3000) return;
     let done = ''; try { done = sessionStorage.getItem('circleflow-reloaded'); } catch (e) {}
@@ -152,6 +152,7 @@
   #circRow #circToggle {width:18px;height:18px;margin:0;accent-color:#135ba8}
   #circReadout:not([hidden]) {display:inline-block;max-width:100%}
   #circReadout b {display:inline-block;min-width:2em;color:#11616b;font-size:16px}
+  #sampleLink {margin:3px 8px 3px 0;min-height:34px;max-width:100%;white-space:normal}
   #circHelp {color:#40526b}
   #lesson { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; border-top:1px solid var(--line); padding-top:10px; }
   #lesson :is(select,button), .lessonNote button { background:white; color:var(--blue); border:1px solid #a2bad9;
@@ -171,6 +172,9 @@
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:grid; place-items:center; padding:16px; z-index:20;
     opacity:0; pointer-events:none; transition:opacity .25s; }
   .modal.show { opacity:1; pointer-events:auto; }
+  .typeTable { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; }
+  .typeTable:focus-visible {outline:2px solid var(--blue)}
+  #sampleBox summary {scroll-margin-top:44px}
   .modal .sheet { position:relative; background:#fff; border-radius:12px; max-width:860px; width:100%; max-height:calc(100vh - 32px); overflow:auto;
     padding:18px 22px 22px; font-size:14px; line-height:1.75; transform:translateY(12px); transition:transform .25s; }
   .modal.show .sheet { transform:none; }
@@ -308,6 +312,14 @@
 #sampleBox thead {background:#e3eff9}
 #sampleBox td:last-child {color:#11616b;font-weight:bold}
 #sampleBox .sampleSpan {font-size:13px}
+#sampleBox .sampleTask {background:#fff;border-left:3px solid #17675e;padding:8px 12px}
+#sampleBox th,#sampleBox td {min-width:0;overflow-wrap:normal}
+@media(max-width:440px) {
+  #sampleBox {padding:9px}
+  #sampleBox table {font-size:12px}
+  #sampleBox th:first-child {width:34%;overflow-wrap:anywhere}
+  #sampleBox th,#sampleBox td {padding:5px 1px}
+}
 </style></head>
 <body><div class="wrap">
 <div class="langnote chrome" id="langNote" hidden><span id="langNoteMsg"></span><a id="langNoteA"></a><button id="langNoteX" aria-label="Close">✕</button></div>
@@ -12809,6 +12821,7 @@
 </div>
 <div id="circRow" class="lessonNote chrome" hidden>
   <label><input type="checkbox" id="circToggle" aria-describedby="circHelp"> <strong id="circName"></strong></label>
+  <button id="sampleLink" aria-haspopup="dialog"></button>
   <span id="circReadout" hidden><span id="circLabel"></span> <b id="circCount">0</b></span>
   <div id="circHelp"></div>
 </div>
@@ -12818,9 +12831,11 @@
   <button id="resetScene"></button><button id="sceneLink"></button>
 </div>
 <div id="exercise" class="lessonNote chrome" hidden><span id="question"></span> <button id="hint"></button> <button id="endExercise"></button></div>
-<div id="shareBox" class="lessonNote chrome" hidden><label><span id="shareText"></span><input id="shareURL" readonly></label><button id="closeShare"></button></div>
+<div id="shareBox" class="lessonNote chrome" hidden><label><span id="shareText"></span><input id="shareURL" readonly></label>
+  <label id="shareSample" hidden><span id="shareSampleLabel"></span><input id="sampleURL" readonly></label>
+  <button id="closeShare"></button></div>
 <footer class="foot chrome">
-  CircleFlow © 2026 朝元雅明（Masaaki Asamoto）。プログラムは <a href="https://opensource.org/license/mit" rel="license">MIT</a>、図と文章は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja" rel="license">CC BY 4.0</a>。ソースコード：<a href="https://github.com/anesthesia-sims/circleflow">GitHub（anesthesia-sims/circleflow）</a>。版 1.10.0-rc.8<br>
+  CircleFlow © 2026 朝元雅明（Masaaki Asamoto）。プログラムは <a href="https://opensource.org/license/mit" rel="license">MIT</a>、図と文章は <a href="https://creativecommons.org/licenses/by/4.0/deed.ja" rel="license">CC BY 4.0</a>。ソースコード：<a href="https://github.com/anesthesia-sims/circleflow">GitHub（anesthesia-sims/circleflow）</a>。版 1.10.0-rc.9<br>
   教育用の模式図で、臨床の判断や機器の操作に用いるものではありません。特定のメーカーとは関係ありません。閲覧数を cookie を使わずに数えています（Cloudflare Web Analytics）。<br>
   謝辞：帝京大学医学部附属溝口病院 麻酔科の平林剛先生から、呼吸回路と人工呼吸器の方式について助言をいただきました。内容の誤りは著者の責任です。<br>
   もし間違いに気づかれましたら、<a href="https://github.com/anesthesia-sims/circleflow/issues/new">GitHub の Issue</a> へ投稿していただくか、メール（<a href="mailto:masaaki.asamoto@gmail.com?subject=CircleFlow">masaaki.asamoto@gmail.com</a>）でご連絡をお願いします。
@@ -12830,7 +12845,8 @@
   <button class="x" id="moreX" aria-label="閉じる">✕</button>
   <h2>人工呼吸器の分類</h2>
   <p>麻酔器の人工呼吸器は、患者のガスをためる場所と、それを押す力で分けられます。<b>ベローズ式</b>は、硬い箱の中のベローズにためたガスを駆動ガス（O₂ か空気）で押す方式で、駆動ガスの通り道が患者のガスの回路と別にある双回路です。呼気のときにベローズが上がる上昇式と下がる下降式があり、下降式は回路が外れてもベローズが動き続けて気づきにくいため、現在の機種はほぼ上昇式です。<b>ピストン式</b>は、シリンダーの中のピストンをモーターで動かす方式で、駆動ガスの回路がない単回路です。ためる場所は呼吸バッグになります。<b>ブロワ（タービン）式</b>は、回路の中に置いた小さなファンを高速で回して流れと圧を作る単回路の方式で、ためる場所はピストン式と同じく呼吸バッグです。ためたガスを押し出す部品がなく、ピストンのように吸い込み直す動きもいりません（Dräger Perseus・Zeus など）。<b>ボリュームリフレクタ式</b>は、長い管（リフレクタ）にためたガスをリフレクタガス（O₂）の流れで押し出す方式で、動く部品がありません。この図では、この 4 つの方式をすべて扱います。</p>
-  <h2>方式の違い</h2>
+  <h2 id=typeHeading>方式の違い</h2>
+  <div class="typeTable" tabindex="0" role="region" aria-labelledby="typeHeading">
   <table>
     <tr><th></th><th>ベローズ式（上昇式）</th><th>ピストン式</th><th>ボリュームリフレクタ式</th><th>ブロワ（タービン）式</th></tr>
     <tr><td>新鮮ガスの作り方</td><td>流量計とニードル弁、可変バイパス式の気化器</td><td>流量計とニードル弁、可変バイパス式の気化器</td><td>ガスごとの電子制御のガスモジュールと、注入式の気化器</td><td>電子制御のガスミキサー（ガスごとのモジュール）と、可変バイパス式の気化器</td></tr>
@@ -12843,6 +12859,7 @@
     <tr><td>新鮮ガスを減らしたときの 1 回換気量</td><td>ベローズが押し出す量が同じなら、吸気中に加わる新鮮ガスのぶん減る（現代の機種は補正する。この図でもベローズが押し出す量を増やして同じにしている）</td><td>変わらない（デカップリング弁があり、患者へ送るのはピストンが押し出す量だけ）</td><td>変わらない（リフレクタガスで押し出す量を増やす）</td><td>変わらない（流量センサーで測り、ブロワが引く量を増やす）</td></tr>
     <tr><td>呼気終末の回路内圧</td><td>余剰ガス弁の開放圧（2〜3 cmH₂O）が残る</td><td>PEEP/Pmax 弁の設定値まで下がる（設定 0 なら 0 付近）</td><td>PEEP/APL 弁で設定した PEEP</td><td>PEEP/Pmax 弁の設定値まで下がる（設定 0 なら 0 付近）</td></tr>
   </table>
+  </div>
   <h2>設計の考え方</h2>
   <p>ベローズ式（上昇式）は、ベローズが上がりきらないとそのぶん次の吸気が減る代わりに、ガスを能動的に吸い込む機構がないので人工呼吸器の側から患者の気道を陰圧にすることがなく、離断や大きなリークではベローズが上がらなくなって異常に気づきやすい、安全を優先した設計です。ピストン式は、ガスを吸い込む動きによって陰圧が生じうる構造を、新鮮ガス・デカップリングや弁などの制御で補い、正確な換気量や多様な換気モードを実現しています。ボリュームリフレクタ式は、ピストンの代わりに O₂ の流れでガスを押し、長い管の中で押すガスと患者のガスをほとんど混ざらないまま隣り合わせる設計です。吸い込む動きがないので陰圧は起こりにくく、動く部品もありません。ブロワ式は、回路の中に置いた小さなファンで流れと圧を作ります。ためたガスを押し出す部品も、ピストンのように吸い込み直す動きもいらず、圧の発生器なので圧支持や自発呼吸との同期に向きます。</p>
   <h2>用手換気</h2>
@@ -12859,13 +12876,13 @@
   <p>方式ごとの呼吸数の違いは、実際の機種どうしの比較ではありません。指示薬の色は、使用後にしばらく置くと白に戻ることがあります。交換の判断は色だけでなく、吸気の CO₂ も合わせて行います。</p>
   <p>換気を止めずに吸収剤を交換できる仕組みは、どの方式にもそれをもつ機種があります。ベローズ式（上昇式）の一部の機種（GE、Mindray）とボリュームリフレクタ式の Flow-i では、吸収装置を外すあいだ、吸収装置を迂回するバイパスに切り替わります。ピストン式とブロワ式の Dräger の機種では、吸収装置の取り付け部（CLIC アダプター）の弁が閉じ、ガスは吸収剤を通らずに回路を回ります。どの仕組みでも、吸収剤を通らないあいだは呼気の CO₂ が除かれず、CO₂ を含むガスが患者へ届きます（ベローズ式の図に、閉じた状態のバイパス弁を描いてあります）。</p>
   <details class="cf-ref" id="sampleBox"><summary>最初の15呼吸で比べる</summary>
-<p>吸収装置側の入口を通った呼気由来の量です。画面の粒は整数、連続流近似は流量を細かく積算した粒相当の量です。</p><table><caption>多め</caption>
+<p>吸収装置側の入口を通った呼気由来の量です。画面の粒は整数、連続流近似は流量を細かく積算した粒相当の量です。</p><p>数値を比べるときは「256分割」と「連続流近似」を見比べてください。どちらもバッグ内は均一に混ざると仮定し、前者は1粒を256等分して計算します。画面ではバッグの口に近い粒が出やすく、粒の並びでも差が変わります。</p><table><caption>多め</caption>
 <thead><tr><th scope="col">吸気中の循環</th><th scope="col">なし</th><th scope="col">あり</th><th scope="col">差</th></tr></thead>
-<tbody><tr><th scope="row">画面の粒数</th><td>92</td><td>104</td><td>+12</td></tr><tr><th scope="row">連続流近似</th><td>97.60</td><td>105.75</td><td>+8.15</td></tr></tbody></table>
+<tbody><tr><th scope="row">256分割</th><td>97.72</td><td>105.85</td><td>+8.13</td></tr><tr><th scope="row">連続流近似</th><td>97.60</td><td>105.75</td><td>+8.15</td></tr><tr><th scope="row">画面の粒数</th><td>92</td><td>104</td><td>+12</td></tr></tbody></table>
 <div class="sampleSpan">バッグ内の粒の選び方を12通りに変えたときの差 <b>+9 – +17</b></div><table><caption>低流量</caption>
 <thead><tr><th scope="col">吸気中の循環</th><th scope="col">なし</th><th scope="col">あり</th><th scope="col">差</th></tr></thead>
-<tbody><tr><th scope="row">画面の粒数</th><td>105</td><td>107</td><td>+2</td></tr><tr><th scope="row">連続流近似</th><td>103.07</td><td>106.67</td><td>+3.59</td></tr></tbody></table>
-<div class="sampleSpan">バッグ内の粒の選び方を12通りに変えたときの差 <b>+2 – +6</b></div><p>表は再生時刻によらず、標準の管容量での15呼吸分を示します。差は「あり」から「なし」を引いた値です。吸収剤の寿命や実機での測定値を表すものではありません。</p></details><details class="cf-ref" id="outBox"><summary>余剰ガスはどこで分かれる？</summary>
+<tbody><tr><th scope="row">256分割</th><td>103.10</td><td>106.70</td><td>+3.60</td></tr><tr><th scope="row">連続流近似</th><td>103.07</td><td>106.67</td><td>+3.59</td></tr><tr><th scope="row">画面の粒数</th><td>105</td><td>107</td><td>+2</td></tr></tbody></table>
+<div class="sampleSpan">バッグ内の粒の選び方を12通りに変えたときの差 <b>+2 – +6</b></div><p class="sampleTask">観察課題　吸収剤メーターで経路別の累計を確認し、一時停止して吸収剤を交換します。使用率と累計のどちらがゼロに戻りますか？</p><p>表は再生時刻によらず、標準の管容量での15呼吸分を示します。差は「あり」から「なし」を引いた値です。吸収剤の寿命や実機での測定値を表すものではありません。</p></details><details class="cf-ref" id="outBox"><summary>余剰ガスはどこで分かれる？</summary>
 <p>Perseus A500 の教材では、人工呼吸中は APL バイパス弁、用手換気中は APL 弁を経て、余剰ガスが排気逆止弁に向かいます。 <a href="https://draeger.fancyrabbit.co/perseus/E1100/" target="_blank" rel="noopener noreferrer">Dräger 製品教材で流路を見る ↗</a></p>
 <p>人工呼吸の計算で、吸収装置側の分岐からバッグまでを合計5粒相当に保ち、途中の排出分岐を動かしてみましょう。</p>
 <div class="rf-ticks"><span>吸収装置側の分岐</span><span>バッグ</span></div>
@@ -13010,6 +13027,12 @@
   }
 
   const DT = 1 / 120;                      // シミュレーションの刻み（秒）
+  // seek・相の判定・時刻バーで同じ刻みを使う。準備呼吸の負の時刻にも対応。
+  const stepAt = seconds => Math.floor(seconds / DT + 1e-6);
+  function breathTime(seconds, period) {
+    const steps = Math.round(period / DT);
+    return ((stepAt(seconds) % steps + steps) % steps) * DT;
+  }
   const WARM_CYCLES = 6;                   // 開始前に回しておく周期の数（定常状態に近づける）
   const LEAD = 0.35;                       // 部屋から出る粒が、口に着く時刻より前に動き始める時間（秒）
   const MIN_TRIP = 0.12;                   // 部屋から口までの移動にかける最短時間（秒）
@@ -13094,7 +13117,7 @@
     }
     seek(T) {
       if (!Number.isFinite(T)) throw new RangeError("Non-finite simulation time");
-      const target = Math.floor(Math.max(0, T) / DT + 1e-6);
+      const target = stepAt(Math.max(0, T));
       if (target < this.n || target - this.n > this.STEPS_PER_CYC * 2) {
         let best = 0;
         for (const k of this.checkpoints.keys()) {
@@ -13153,7 +13176,7 @@
     }
   }
 
-  window.CircleFlowSim = { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, C_FRESH, C_CO2, simText, SimBase };
+  window.CircleFlowSim = { breathTime, mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, C_FRESH, C_CO2, simText, SimBase };
 })();
 
 </script>
@@ -13855,7 +13878,12 @@
     // ---------- 時刻と場面 ----------
     get t() { return this.n * DT; }
     tc(t) { const c = this.CYC; return ((t % c) + c) % c; }
-    phase(tc) { return tc < this.TI ? "i" : this.manual || tc < this.T2 ? "e1" : tc < this.T3 ? "e2" : "e3"; }
+    phase(tc) {
+      // 3.6 秒が剰余で 3.599999… になってもバーと同じ刻みで呼気②へ移る。
+      // 流速の連続関数や粒の位置に渡す時刻は丸めない。
+      const c = window.CircleFlowSim.breathTime(tc, this.CYC);
+      return c < this.TI ? "i" : this.manual || c < this.T2 ? "e1" : c < this.T3 ? "e2" : "e3";
+    }
     phaseStart(ph) { return { i: 0, e1: this.TI, e2: this.T2, e3: this.T3 }[ph]; }
 
     exhFrac(dt) {
@@ -15857,7 +15885,7 @@ const L = {
     '「見どころ」のツアーです。余剰ガス弁がつくる PEEP、呼気中の新鮮ガスの行き先、気化器の違いなど、ふだん気づかない細部を、方式を切り替えながら見比べます。',
     '方式の違いなど、くわしい解説はここにあります。もう一度この説明を見るときは「使い方」へ。'],
 };
-const LESSON = {"inspName": "吸気中も循環", "inspCount": "吸気中にYピースから呼気側へ進んだ粒（累計）", "inspHelp": "吸気中の循環流を約1.2 L/分とし、Yピースから呼気側を経て吸収装置へ戻す仮定です。切り替えると同じ時刻で一時停止します。", "inspPhase": "ブロワがバッグのガスを吸収装置を通して引き、新鮮ガスと合わせて送る。この設定では、吸気中も一部がYピースから呼気側を通って吸収装置に戻る。肺胞に入る量は1呼吸13粒のまま。", "routes": "吸収装置側へ入ったオレンジの粒（開始からの累計）｜バッグ経由 {bag} 個、バッグ手前で折り返し {turn} 個、呼気側から直接 {direct} 個。", "topics": "テーマ別に見る", "parts": "部品一覧", "reset": "この場面を最初から", "compare": "同じ時刻で比較", "practice": "観察課題", "link": "この場面のリンク", "question": "吸気の1秒後、新鮮ガスはどこへ向かいますか？ ピストン式の人工呼吸と用手換気を切り替え、デカップリング弁を見比べてください。", "hint": "弁の解説", "count": "今、吸気側の管にあるオレンジの粒は {n} 個です。", "share": "方式・換気・流量・呼吸内の時刻を共有します。交換履歴は含みません。", "close": "閉じる"};
+const LESSON = {"inspName": "吸気中も循環", "expOpen": "この図で「吸気中も循環」を選ぶと、吸気中も呼気弁を開いて描きます。Yピースから呼気側へ戻る流れを表すためです。弁の開き具合は模式的に示しています。", "sampleLink": "15呼吸の比較を見る", "inspCount": "吸気中にYピースから呼気側へ進んだ粒（累計）", "inspHelp": "吸気中の循環流を約1.2 L/分とし、Yピースから呼気側を経て吸収装置へ戻す仮定です。切り替えると同じ時刻で一時停止します。", "inspPhase": "ブロワがバッグのガスを吸収装置を通して引き、新鮮ガスと合わせて送る。この設定では、吸気中も一部がYピースから呼気側を通って吸収装置に戻る。肺胞に入る量は1呼吸13粒のまま。", "routes": "吸収装置側へ入ったオレンジの粒（開始からの累計）｜バッグ経由 {bag} 個、バッグ手前で折り返し {turn} 個、呼気側から直接 {direct} 個。", "topics": "テーマ別に見る", "parts": "部品一覧", "reset": "この場面を最初から", "compare": "同じ時刻で比較", "practice": "観察課題", "link": "この場面のリンク", "question": "吸気の1秒後、新鮮ガスはどこへ向かいますか？ ピストン式の人工呼吸と用手換気を切り替え、デカップリング弁を見比べてください。", "hint": "弁の解説", "count": "今、吸気側の管にあるオレンジの粒は {n} 個です。", "share": "リンク先は同じ設定で、1呼吸目の同じ時刻から始まります。累計と吸収剤の交換履歴は引き継ぎません。", "close": "閉じる"};
 
 (() => {
   const data={"blower":{"continuous":67.240979,"ranges":{"1":[[66.92318,71.111111],[66.92318,71.111111]],"2":[[66.828252,68.611111],[66.865522,68.352503]],"4":[[66.787999,68.333333],[67.000246,68.258701]],"8":[[66.869185,68.888889],[66.741465,67.592788]],"16":[[66.863286,68.75],[67.026195,67.513934]],"32":[[66.845803,68.628472],[67.163014,67.318189]],"64":[[66.850248,68.628472],[67.223108,67.312535]],"128":[[66.856089,68.624132],[67.217135,67.28547]],"256":[[66.85509,68.650174],[67.238437,67.250888]]}},"blowerLow":{"continuous":92.646238,"ranges":{"1":[[77.777778,100.0],[77.777778,100.0]],"2":[[76.666667,100.0],[84.354484,98.155682]],"4":[[77.777778,100.0],[85.902252,97.435481]],"8":[[78.055556,100.0],[88.694758,97.46501]],"16":[[78.343092,100.0],[92.085317,94.224827]],"32":[[78.334625,100.0],[91.500667,93.780334]],"64":[[78.240906,100.0],[92.026865,93.405773]],"128":[[78.613014,100.0],[92.227625,93.029172]],"256":[[78.57742,100.0],[92.366989,92.867663]]}}};
@@ -16101,6 +16129,7 @@ const LESSON = {"inspName": "吸気中も循環", "inspCount": "吸気中にYピ
   let focus = null;                                               // {kind:'term', id} または {kind:'phase'}
   const textOf = id => {
     if (id === 'exhausted') return L.exhausted;
+    if (id === 'expValve' && sim.inspCirc) return LESSON.expOpen;
     if (id === 'decouple' && man) return L.manualDecouple;
     const text = TERMS[id].text;
     return typeof text === 'string' ? text : (text[family(type)] ?? text.piston ?? text.bellows);
@@ -16184,6 +16213,7 @@ const LESSON = {"inspName": "吸気中も循環", "inspCount": "吸気中にYピ
     });
     tlCur = document.createElement('i'); tlBar.appendChild(tlCur);
   };
+  const currentTime = () => window.CircleFlowSim.breathTime(t, CYC);
   const phaseAt = c => PHASES[type].find(([, a, e]) => c >= a && c < e) || PHASES[type][0];
 
   const show = tp => {
@@ -16223,6 +16253,7 @@ const LESSON = {"inspName": "吸気中も循環", "inspCount": "吸気中にYピ
   const ICON_PAUSE = '<svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.6" height="12" fill="#fff"/><rect x="9.4" y="2" width="3.6" height="12" fill="#fff"/></svg>';
   const ICON_PLAY = '<svg viewBox="0 0 16 16"><path d="M4 2 L14 8 L4 14 Z" fill="#fff"/></svg>';
   const setPlaying = p => {
+    if (p) $('shareBox').hidden = true;
     if (p !== playing) last = null;
     playing = p;
     requestDraw();
@@ -16254,7 +16285,7 @@ const LESSON = {"inspName": "吸気中も循環", "inspCount": "吸気中にYピ
     drawSim(t); updateTrack(); updateAbs(t);
     if (sim.inspCirc && $('circCount').textContent !== String(sim.inspPassed))
       $('circCount').textContent = sim.inspPassed;
-    const c = ((t % CYC) + CYC) % CYC;
+    const c = currentTime();
     if (focus?.kind === 'phase' && focus.ph !== phaseAt(c)) openPhase(phaseAt(c));
     tlCur.style.left = (c / CYC * 100).toFixed(2) + '%';
     tlBar.setAttribute('aria-valuenow', c.toFixed(2));
@@ -16377,13 +16408,14 @@ const LESSON = {"inspName": "吸気中も循環", "inspCount": "吸気中にYピ
   // 時刻のバー：押す・ずらすとその時刻で止まり、離すとその場面の説明を出す
   let dragging = false;
   const setFromX = x => {
+    $('shareBox').hidden = true;
     const r = tlBar.getBoundingClientRect();
     requestDraw();
     t = Math.floor(t / CYC) * CYC + Math.max(0, Math.min(CYC - 0.01, (x - r.left) / r.width * CYC));
   };
   tlBar.addEventListener('pointerdown', e => { dragging = true; tlBar.setPointerCapture(e.pointerId); setPlaying(false); setFromX(e.clientX); });
   tlBar.addEventListener('pointermove', e => { if (dragging) setFromX(e.clientX); });
-  tlBar.addEventListener('pointerup', () => { if (!dragging) return; dragging = false; openPhase(phaseAt(((t % CYC) + CYC) % CYC)); });
+  tlBar.addEventListener('pointerup', () => { if (!dragging) return; dragging = false; openPhase(phaseAt(currentTime())); });
 
   tlBar.addEventListener('pointercancel', () => { dragging = false; });
   // 比較中だけ方式を変えても同じ時刻で一時停止する。
@@ -16411,13 +16443,30 @@ const LESSON = {"inspName": "吸気中も循環", "inspCount": "吸気中にYピ
   // くわしい解説
   const more = $('more');
   const wrap = document.querySelector('.wrap');
-  const openMore = () => {
-    more.inert = false; wrap.inert = true; more.classList.add('show'); $('moreX').focus();
+  let resumeMore = false, moreOpener;
+  const openMore = e => {
+    moreOpener = e.currentTarget;
+    resumeMore = playing;
+    setPlaying(false);
+    more.inert = false; wrap.inert = true; more.classList.add('show');
+    if (moreOpener === $('sampleLink')) {
+      const sample = $('sampleBox'), heading = sample.querySelector('summary');
+      sample.open = true;
+      heading.focus({preventScroll:true});
+      heading.scrollIntoView({block:'start'});
+    } else {
+      $('moreX').focus();
+      more.querySelector('.sheet').scrollTop = 0;
+    }
   };
   const closeMore = () => {
     if (!more.classList.contains('show')) return;
-    more.inert = true; wrap.inert = false; more.classList.remove('show'); $('moreBtn').focus();
+    more.inert = true; wrap.inert = false; more.classList.remove('show');
+    moreOpener.focus({preventScroll:true});
+    setPlaying(resumeMore);
   };
+  $('sampleLink').textContent = LESSON.sampleLink;
+  $('sampleLink').onclick = openMore;
   $('moreBtn').onclick = openMore; $('moreX').onclick = closeMore;
   more.addEventListener('click', e => { if (e.target === more) closeMore(); });
 
@@ -16596,6 +16645,7 @@ const LESSON = {"inspName": "吸気中も循環", "inspCount": "吸気中にYピ
     let opener, savedSims = null;
     const open = (kind, start = 0) => {
       if (tour.isOpen) return;
+      $('shareBox').hidden = true;
       opener = document.activeElement;
       if (kind === 'hl') {
         // 見どころを利用者の交換履歴から独立させる。
@@ -16698,14 +16748,16 @@ const LESSON = {"inspName": "吸気中も循環", "inspCount": "吸気中にYピ
       const j = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length-1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
       tabs[j].click(); tabs[j].focus(); return;
     }
+    if (['ArrowLeft','ArrowRight'].includes(e.key) ||
+        (e.target === tlBar && ['ArrowUp','ArrowDown','Home','End'].includes(e.key))) $('shareBox').hidden = true;
     if (e.target === tlBar && ['Home','End'].includes(e.key)) {
       e.preventDefault(); t = Math.floor(t / CYC) * CYC + (e.key === 'End' ? CYC - 0.01 : 0);
-      setPlaying(false); openPhase(phaseAt(t % CYC)); return;
+      setPlaying(false); openPhase(phaseAt(currentTime())); return;
     }
     if (e.key === ' ') { e.preventDefault(); setPlaying(!playing); }
     if (e.key === 'ArrowRight' || (e.target === tlBar && e.key === 'ArrowUp')) { e.preventDefault(); t = Math.round((t + 0.1) * 10000) / 10000; setPlaying(false); }
     if (e.key === 'ArrowLeft' || (e.target === tlBar && e.key === 'ArrowDown')) { e.preventDefault(); t = Math.max(0, Math.round((t - 0.1) * 10000) / 10000); setPlaying(false); }
-    if (e.target === tlBar && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key) && focus?.kind !== 'phase') openPhase(phaseAt(t % CYC));
+    if (e.target === tlBar && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key) && focus?.kind !== 'phase') openPhase(phaseAt(currentTime()));
     if (e.key === '?') tour.open();
   });
   // ---------- 上の帯（題名・言語・使い方など）が入りきらないとき、段階的に短くする（2026-11-08） ----------
@@ -16757,18 +16809,25 @@ const LESSON = {"inspName": "吸気中も循環", "inspCount": "吸気中にYピ
     const id = e.target.value; e.target.value = '';
     if (id) { openTerm(id); stage.scrollIntoView({block:'nearest'}); }
   };
+  let compareBeforePractice = false;
   const setPractice = on => {
-    $('practice').setAttribute('aria-pressed', on);
-    $('exercise').hidden = !on;
+    const active = !$('exercise').hidden;
+    if (on !== active) {
+      if (on) compareBeforePractice = comparing();
+      $('compare').setAttribute('aria-pressed', on || compareBeforePractice);
+      $('practice').setAttribute('aria-pressed', on);
+      $('exercise').hidden = !on;
+    }
   };
   $('compare').onclick = () => {
     const on = !comparing();
+    if (!on) setPractice(false);
     $('compare').setAttribute('aria-pressed', on);
-    if (on) setPlaying(false); else setPractice(false);
+    if (on) setPlaying(false);
   };
   $('practice').onclick = () => {
     if (!$('exercise').hidden) { setPractice(false); return; }
-    setPractice(true); $('compare').setAttribute('aria-pressed', 'true');
+    setPractice(true);
     t = 1; setPlaying(false); show('piston');
     if (narrowMq.matches) setRange('circuit', false);
     $('exercise').scrollIntoView({block:'nearest'});
@@ -16786,13 +16845,19 @@ const LESSON = {"inspName": "吸気中も循環", "inspCount": "吸気中にYピ
   $('sceneLink').onclick = () => {
     setPlaying(false);
     const url = new URL(location.href);
-    url.search = new URLSearchParams({type, phase: String(Math.floor((t % CYC) * 1000) / 1000)});
+    url.search = new URLSearchParams({type, phase: String(+currentTime().toFixed(9))});
     if (sim.inspCirc) url.searchParams.set('insp','1');
     url.hash = '';
     $('shareURL').value = url.href; $('shareBox').hidden = false;
+    $('shareSample').hidden = !blowerScenes.includes(type);
+    if (!$('shareSample').hidden) {
+      $('shareSampleLabel').textContent = LESSON.sampleLink;
+      url.searchParams.set('view','sample');
+      $('sampleURL').value = url.href;
+    }
     $('shareURL').focus(); $('shareURL').select();
   };
-  $('shareURL').onclick = e => e.target.select();
+  $('shareURL').onclick = $('sampleURL').onclick = e => e.target.select();
   show(type);
   applyNarrow();
   if (!narrowMq.matches) setRange('all', false);
@@ -16804,7 +16869,8 @@ const LESSON = {"inspName": "吸気中も循環", "inspCount": "吸気中にYピ
   let seen = false;
   try { seen = localStorage.getItem('circleflow-tour-seen') === '1'; } catch (e) {}
   const id = q.get('term');
-  if (id && (id === 'particles' || termsHere().includes(id))) openTerm(id);
+  if (q.get('view') === 'sample' && blowerScenes.includes(type)) $('sampleLink').click();
+  else if (id && (id === 'particles' || termsHere().includes(id))) openTerm(id);
   else if (!seen && !q.has('notour') && !frozen && !id && !reduceMotion.matches) {
     const intro = setTimeout(() => tour.open(), 700);
     for (const ev of ['pointerdown', 'keydown', 'click', 'wheel']) {

@@ -119,6 +119,7 @@ CSS = r"""
   #circRow #circToggle {width:18px;height:18px;margin:0;accent-color:#135ba8}
   #circReadout:not([hidden]) {display:inline-block;max-width:100%}
   #circReadout b {display:inline-block;min-width:2em;color:#11616b;font-size:16px}
+  #sampleLink {margin:3px 8px 3px 0;min-height:34px;max-width:100%;white-space:normal}
   #circHelp {color:#40526b}
   #lesson { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; border-top:1px solid var(--line); padding-top:10px; }
   #lesson :is(select,button), .lessonNote button { background:white; color:var(--blue); border:1px solid #a2bad9;
@@ -138,6 +139,9 @@ CSS = r"""
   .modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:grid; place-items:center; padding:16px; z-index:20;
     opacity:0; pointer-events:none; transition:opacity .25s; }
   .modal.show { opacity:1; pointer-events:auto; }
+  .typeTable { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; }
+  .typeTable:focus-visible {outline:2px solid var(--blue)}
+  #sampleBox summary {scroll-margin-top:44px}
   .modal .sheet { position:relative; background:#fff; border-radius:12px; max-width:860px; width:100%; max-height:calc(100vh - 32px); overflow:auto;
     padding:18px 22px 22px; font-size:14px; line-height:1.75; transform:translateY(12px); transition:transform .25s; }
   .modal.show .sheet { transform:none; }
