@@ -74,7 +74,7 @@
 ./check.sh    # 17 の場面の粒の動きを点検する（Node.js）
 ```
 
-版を上げるときは `VERSION` を直して作り直し、git のタグ（`v1.2.10` の形）を打ちます。4 言語の「更新記録」には、利用者にとっての主な変更をマイナーバージョンごとに 1 行でまとめます。リリース候補や修正版では同じ行を更新します。閲覧数を数えるための Cloudflare Web Analytics のトークンは `build.sh` に書いてあります（`CIRCLEFLOW_CF_TOKEN= ./build.sh` で計測なしに作れます。複製して公開するときは自分のトークンに替えるか空にしてください）。
+版を上げるときは `VERSION` を直して作り直し、git のタグ（`v1.2.10` の形）を打ちます。4 言語の「更新記録」には、利用者にとっての主な変更をマイナーバージョンごとに 1 行でまとめます。リリース候補や修正版では同じ行を更新します。1.10.x では不具合の修正と説明の改善を行い、新しい学習機能やモデルの拡張は 1.11.0 で扱います。閲覧数を数えるための Cloudflare Web Analytics のトークンは `build.sh` に書いてあります（`CIRCLEFLOW_CF_TOKEN= ./build.sh` で計測なしに作れます。複製して公開するときは自分のトークンに替えるか空にしてください）。
 
 `check.sh` は場面ごとに、粒が管の外にはみ出していないこと、巻き戻しても同じ状態になること、1 回換気量（1 呼吸で肺胞へ入る粒の数）、吸収剤を使い切るまでの呼吸の数を表示します。 換気粒数、吸収剤の交換、APL 弁、4言語の経路も検査します。別途 Playwright（Chromium・WebKit）を使える環境では `node tests/browser.cjs` で画面を検査できます。
 
@@ -115,7 +115,7 @@
 
 | 版 | 日付 | 主な変更 |
 |---|---|---|
-| 1.10（リリース候補） | 2026-12-13 | 「同じ時刻で比較」と「観察課題」を追加。ブロワ式では吸気中の循環を切り替え、経路別の粒数と15呼吸の集計を比較できます。 |
+| 1.10 | 2026-12-13 | 「同じ時刻で比較」と「観察課題」を追加。ブロワ式では吸気中の循環を切り替え、経路別の粒数と15呼吸の集計を比較できます。 |
 | 1.9 | 2026-11-08 | 中国語（繁体字・台湾）版を追加。 |
 | 1.8 | 2026-11-08 | 中国語（簡体字）版を追加。 |
 | 1.7 | 2026-11-05 | 平林剛先生の提案で、換気中の吸収剤交換と回路のガス不足を「見どころ」に追加。 |
@@ -226,7 +226,7 @@ Python scripts draw the figures (SVG) and the particle paths; JavaScript compute
 ./check.sh    # checks the particle motion in all 17 scenes (Node.js)
 ```
 
-To release a new version, update `VERSION`, rebuild, and tag the commit (`v1.2.10`). In all four languages, summarize the main changes for users in one row per minor version. Update that row for release candidates and patches. The Cloudflare Web Analytics token for counting page views is set in `build.sh` (run `CIRCLEFLOW_CF_TOKEN= ./build.sh` to build without it; if you publish a copy, use your own token or leave it empty).
+To release a new version, update `VERSION`, rebuild, and tag the commit (`v1.2.10`). In all four languages, summarize the main changes for users in one row per minor version. Update that row for release candidates and patches. Use 1.10.x for bug fixes and clearer explanations. Reserve new learning features and model extensions for 1.11.0. The Cloudflare Web Analytics token for counting page views is set in `build.sh` (run `CIRCLEFLOW_CF_TOKEN= ./build.sh` to build without it; if you publish a copy, use your own token or leave it empty).
 
 For each scene, `check.sh` reports that no particle leaves its tube, that rewinding reproduces the same state, the tidal volume (particles entering the alveoli per breath), and the breath at which the absorbent is used up. The checks include tidal particle counts, absorbent replacement, APL motion and paths across languages. Run `node tests/browser.cjs` with Playwright, Chromium and WebKit for UI checks.
 
@@ -253,7 +253,7 @@ For each scene, `check.sh` reports that no particle leaves its tube, that rewind
 
 | Version | Date | Highlights |
 |---|---|---|
-| 1.10 (RC) | 2026-12-13 | Added scene comparisons at the same time point, an exercise, and controls to toggle inspiratory circulation and compare route totals and 15-breath estimates in blower mode. |
+| 1.10 | 2026-12-13 | Added scene comparisons at the same time point, an exercise, and controls to toggle inspiratory circulation and compare route totals and 15-breath estimates in blower mode. |
 | 1.9 | 2026-11-08 | Added Traditional Chinese (Taiwan). |
 | 1.8 | 2026-11-08 | Added Simplified Chinese. |
 | 1.7 | 2026-11-05 | At Dr. Go Hirabayashi’s suggestion, added absorbent changes during ventilation and gas shortages in the circuit to Highlights. |
@@ -366,7 +366,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 ./check.sh    # 检查 17 个场景的粒子运动（Node.js）
 ```
 
-发布新版本时，修改 `VERSION` 后重新生成，并打上 git 标签（`v1.2.10` 的形式）。四种语言的“更新记录”按次版本各用一行概括主要变化。候选版和修订版沿用同一行。统计浏览量用的 Cloudflare Web Analytics 令牌写在 `build.sh` 中（用 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可生成不统计的版本；复制后公开时，请换成自己的令牌或留空）。
+发布新版本时，修改 `VERSION` 后重新生成，并打上 git 标签（`v1.2.10` 的形式）。四种语言的“更新记录”按次版本各用一行概括主要变化。候选版和修订版沿用同一行。1.10.x 用于修复问题和改进说明，1.11.0 用于新增学习功能和扩展模型。统计浏览量用的 Cloudflare Web Analytics 令牌写在 `build.sh` 中（用 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可生成不统计的版本；复制后公开时，请换成自己的令牌或留空）。
 
 `check.sh` 对每个场景显示：粒子没有跑出管道、倒回后状态相同、潮气量（每次呼吸进入肺泡的粒子数）、吸收剂用尽前的呼吸次数。 另检查潮气量粒子数、吸收剂更换、APL 阀和四种语言的路径。可用 Playwright（Chromium、WebKit）运行 `node tests/browser.cjs` 检查界面。
 
@@ -393,7 +393,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 | 版本 | 日期 | 主要变化 |
 |---|---|---|
-| 1.10（候选版） | 2026-12-13 | 新增“在同一时刻比较”和“观察练习”。鼓风机式可切换吸气时的循环，并查看各路径粒子数和前15次呼吸的比较表。 |
+| 1.10 | 2026-12-13 | 新增“在同一时刻比较”和“观察练习”。鼓风机式可切换吸气时的循环，并查看各路径粒子数和前15次呼吸的比较表。 |
 | 1.9 | 2026-11-08 | 新增中文（繁体・台湾）版。 |
 | 1.8 | 2026-11-08 | 新增中文（简体）版。 |
 | 1.7 | 2026-11-05 | 根据平林刚医生的建议，在“看点”中加入通气期间更换吸收剂和回路气体不足的说明。 |
@@ -506,7 +506,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 ./check.sh    # 檢查 17 個情境的粒子運動（Node.js）
 ```
 
-發布新版本時，修改 `VERSION` 後重新產生，並加上 git 標籤（`v1.2.10` 的形式）。四種語言的「更新紀錄」按次版本各用一列概述主要變更。候選版與修訂版沿用同一列。統計瀏覽量用的 Cloudflare Web Analytics 權杖寫在 `build.sh` 中（以 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可產生不統計的版本；複製後公開時，請換成自己的權杖或留空）。
+發布新版本時，修改 `VERSION` 後重新產生，並加上 git 標籤（`v1.2.10` 的形式）。四種語言的「更新紀錄」按次版本各用一列概述主要變更。候選版與修訂版沿用同一列。1.10.x 用於修正問題與改進說明，1.11.0 用於新增學習功能與擴充模型。統計瀏覽量用的 Cloudflare Web Analytics 權杖寫在 `build.sh` 中（以 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可產生不統計的版本；複製後公開時，請換成自己的權杖或留空）。
 
 `check.sh` 會對每個情境顯示：粒子沒有跑出管路、倒轉後狀態相同、潮氣容積（每次呼吸進入肺泡的粒子數）、吸收劑耗盡前的呼吸次數。 另檢查潮氣容積粒子數、吸收劑更換、APL 閥與四種語言的路徑。可用 Playwright（Chromium、WebKit）執行 `node tests/browser.cjs` 檢查介面。
 
@@ -533,7 +533,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 | 版本 | 日期 | 主要變更 |
 |---|---|---|
-| 1.10（候選版） | 2026-12-13 | 新增「在同一時刻比較」與「觀察練習」。鼓風機式可切換吸氣時的循環，並查看各路徑粒子數與前15次呼吸的比較表。 |
+| 1.10 | 2026-12-13 | 新增「在同一時刻比較」與「觀察練習」。鼓風機式可切換吸氣時的循環，並查看各路徑粒子數與前15次呼吸的比較表。 |
 | 1.9 | 2026-11-08 | 新增中文（繁體・臺灣）版。 |
 | 1.8 | 2026-11-08 | 新增中文（簡體）版。 |
 | 1.7 | 2026-11-05 | 依平林剛醫師的建議，在「重點」中加入通氣期間更換吸收劑與迴路氣體不足的說明。 |
