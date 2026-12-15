@@ -115,7 +115,7 @@
 
 | 版 | 日付 | 主な変更 |
 |---|---|---|
-| 1.10 | 2026-12-13 | 「同じ時刻で比較」と「観察課題」を追加。ブロワ式では吸気中の循環を切り替え、経路別の粒数と15呼吸の集計を比較できます。 |
+| 1.10 | 2026-12-15 | 「同じ時刻で比較」と「観察課題」を追加。ブロワ式では吸気中の循環を切り替え、経路別の粒数と15呼吸の集計を比較できます。再生中の粒と時刻表示の更新を減らし、描画を軽くしました。 |
 | 1.9 | 2026-11-08 | 中国語（繁体字・台湾）版を追加。 |
 | 1.8 | 2026-11-08 | 中国語（簡体字）版を追加。 |
 | 1.7 | 2026-11-05 | 平林剛先生の提案で、換気中の吸収剤交換と回路のガス不足を「見どころ」に追加。 |
@@ -253,7 +253,7 @@ For each scene, `check.sh` reports that no particle leaves its tube, that rewind
 
 | Version | Date | Highlights |
 |---|---|---|
-| 1.10 | 2026-12-13 | Added scene comparisons at the same time point, an exercise, and controls to toggle inspiratory circulation and compare route totals and 15-breath estimates in blower mode. |
+| 1.10 | 2026-12-15 | Added scene comparisons at the same time point, an exercise, and controls to toggle inspiratory circulation and compare route totals and 15-breath estimates in blower mode. Reduced redundant updates to particles and the time display during playback. |
 | 1.9 | 2026-11-08 | Added Traditional Chinese (Taiwan). |
 | 1.8 | 2026-11-08 | Added Simplified Chinese. |
 | 1.7 | 2026-11-05 | At Dr. Go Hirabayashi’s suggestion, added absorbent changes during ventilation and gas shortages in the circuit to Highlights. |
@@ -393,7 +393,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 | 版本 | 日期 | 主要变化 |
 |---|---|---|
-| 1.10 | 2026-12-13 | 新增“在同一时刻比较”和“观察练习”。鼓风机式可切换吸气时的循环，并查看各路径粒子数和前15次呼吸的比较表。 |
+| 1.10 | 2026-12-15 | 新增“在同一时刻比较”和“观察练习”。鼓风机式可切换吸气时的循环，并查看各路径粒子数和前15次呼吸的比较表。减少播放时粒子和时间显示的重复更新，降低渲染开销。 |
 | 1.9 | 2026-11-08 | 新增中文（繁体・台湾）版。 |
 | 1.8 | 2026-11-08 | 新增中文（简体）版。 |
 | 1.7 | 2026-11-05 | 根据平林刚医生的建议，在“看点”中加入通气期间更换吸收剂和回路气体不足的说明。 |
@@ -533,7 +533,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 | 版本 | 日期 | 主要變更 |
 |---|---|---|
-| 1.10 | 2026-12-13 | 新增「在同一時刻比較」與「觀察練習」。鼓風機式可切換吸氣時的循環，並查看各路徑粒子數與前15次呼吸的比較表。 |
+| 1.10 | 2026-12-15 | 新增「在同一時刻比較」與「觀察練習」。鼓風機式可切換吸氣時的循環，並查看各路徑粒子數與前15次呼吸的比較表。減少播放時粒子和時間顯示的重複更新，降低繪製負擔。 |
 | 1.9 | 2026-11-08 | 新增中文（繁體・臺灣）版。 |
 | 1.8 | 2026-11-08 | 新增中文（簡體）版。 |
 | 1.7 | 2026-11-05 | 依平林剛醫師的建議，在「重點」中加入通氣期間更換吸收劑與迴路氣體不足的說明。 |
