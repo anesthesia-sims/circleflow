@@ -22,7 +22,7 @@
 (function () {
   "use strict";
 
-  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, C_FRESH, C_CO2, simText, SimBase } = window.CircleFlowSim;
+  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, simText, SimBase } = window.CircleFlowSim;
   const TUBES = ["A", "B", "C", "F", "W", "H"];
 
   class BlowerSim extends SimBase {
@@ -555,10 +555,7 @@
           pool.push(c);
         }
         const [x, y] = this.xy(p);
-        c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1));
-        c.setAttribute("fill", p.co2 ? C_CO2 : C_FRESH);
-        c.dataset.id = p.id;
-        c.style.display = "";
+        this.drawParticle(c, p, x, y);
         i++;
       }
       for (; i < pool.length; i++) pool[i].style.display = "none";

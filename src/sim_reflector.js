@@ -23,7 +23,7 @@
 (function () {
   "use strict";
 
-  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, C_FRESH, C_CO2, simText, SimBase } = window.CircleFlowSim;
+  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, simText, SimBase } = window.CircleFlowSim;
   const TUBES = ["A", "B", "C", "D", "R", "M"];   // M：リフレクタガス（O2）がガスモジュールから奥の端の手前まで下りる管（2026-11-05）
   const C_REFL = "#7a7a7a";                               // リフレクタガス（O2）の粒：駆動ガスと同じ灰（押すためのガス）
 
@@ -575,8 +575,7 @@
             layer.insertBefore(r, layer._trail);
             sq.push(r);
           }
-          r.setAttribute("x", (x - 3.1).toFixed(1)); r.setAttribute("y", (y - 3.1).toFixed(1));
-          r.dataset.id = p.id; r.style.display = "";
+          this.drawParticle(r, p, x - 3.1, y - 3.1, true);
           j++;
           continue;
         }
@@ -588,10 +587,7 @@
           layer.insertBefore(c, layer._trail);
           pool.push(c);
         }
-        c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1));
-        c.setAttribute("fill", p.co2 ? C_CO2 : C_FRESH);
-        c.dataset.id = p.id;
-        c.style.display = "";
+        this.drawParticle(c, p, x, y);
         i++;
       }
       for (; i < pool.length; i++) pool[i].style.display = "none";

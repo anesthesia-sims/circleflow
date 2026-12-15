@@ -98,6 +98,19 @@
 
   /** 2 つの方式で同じ部分。方式ごとのクラス（BellowsSim・PistonSim）がこれを継承する */
   class SimBase {
+    // 粒の要素は再利用する。別の粒や巻き戻しにも対応するため、前回の表示値は要素ごとに覚える。
+    drawParticle(el, p, x, y, square = false) {
+      const sx = x.toFixed(1), sy = y.toFixed(1);
+      if (el._px !== sx) { el.setAttribute(square ? "x" : "cx", sx); el._px = sx; }
+      if (el._py !== sy) { el.setAttribute(square ? "y" : "cy", sy); el._py = sy; }
+      if (!square) {
+        const color = p.co2 ? C_CO2 : C_FRESH;
+        if (el._color !== color) { el.setAttribute("fill", color); el._color = color; }
+      }
+      if (el._pid !== p.id) { el.dataset.id = p.id; el._pid = p.id; }
+      if (el.style.display) el.style.display = "";
+    }
+
     /** 時刻 tc（周期内）の肺胞の粒の数（連続値） */
     lungVol(tc) {
       return tc < this.TI ? this.g.LUNG_MIN + this.VT * tc / this.TI : this.g.LUNG_MIN + this.VT * (1 - this.exhFrac(tc - this.TI));

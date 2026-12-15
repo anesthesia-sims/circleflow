@@ -35,6 +35,32 @@ async function run(engine) {
           await frame();
           const fig=get('fig-'+name);
           check(!fig.hidden && fig.querySelector('g[id^="particles"] circle'),name+' render');
+          if (document.documentElement.lang === 'ja') {
+            // 進める・巻き戻す・同時刻で再描画する。再利用した粒に古い座標・色・番号を残さない。
+            const ctor = {bellows:BellowsSim, piston:PistonSim, blower:BlowerSim, reflector:ReflectorSim}[type];
+            const sim = new ctor(window.SCENE_GEO[name], 7);
+            const layer = document.createElementNS('http://www.w3.org/2000/svg','g');
+            for (const t of [0, 1.6, 4.9, 12.2, 0.3, 1.6]) {
+              sim.seek(t); sim.render(layer);
+              const circles = layer._pool.filter(el=>el.style.display!=='none');
+              const squares = (layer._sq||[]).filter(el=>el.style.display!=='none');
+              let i=0, j=0;
+              for (const p of sim.particles) {
+                const [x,y] = sim.xy(p), el = p.refl ? squares[j++] : circles[i++];
+                const offset = p.refl ? 3.1 : 0;
+                check(el.dataset.id===String(p.id) &&
+                  el.getAttribute(p.refl?'x':'cx')===(x-offset).toFixed(1) &&
+                  el.getAttribute(p.refl?'y':'cy')===(y-offset).toFixed(1) &&
+                  (p.refl || el.getAttribute('fill')===(p.co2?CircleFlowSim.C_CO2:CircleFlowSim.C_FRESH)),name+' particle '+t);
+              }
+              check(i===circles.length && j===squares.length,name+' visible count');
+            }
+            const obs = new MutationObserver(()=>{});
+            obs.observe(layer,{subtree:true,attributes:true,attributeFilter:['cx','cy','x','y','fill','data-id']});
+            sim.render(layer);
+            check(!obs.takeRecords().length,name+' repeated writes');
+            obs.disconnect();
+          }
           scenes[name]=[...new Set([...fig.querySelectorAll('text.term')].map(el=>el.dataset.term))].sort();
           check(scenes[name].includes('decouple')===(type==='piston'),name+' decouple');
           check(['inspValve','particles','absorber'].every(k=>scenes[name].includes(k)),name+' missing label');

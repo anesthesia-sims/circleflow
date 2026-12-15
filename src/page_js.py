@@ -337,9 +337,10 @@ MAIN_JS = r"""
     const c = currentTime();
     if (focus?.kind === 'phase' && focus.ph !== phaseAt(c)) openPhase(phaseAt(c));
     tlCur.style.left = (c / CYC * 100).toFixed(2) + '%';
-    tlBar.setAttribute('aria-valuenow', c.toFixed(2));
-    tlBar.setAttribute('aria-valuetext', phaseAt(c)[0] + ' ' + L.sec(c));
-    tout.textContent = L.sec(c);
+    const nowText = c.toFixed(2), seconds = L.sec(c), phaseText = phaseAt(c)[0] + ' ' + seconds;
+    if (tlBar.getAttribute('aria-valuenow') !== nowText) tlBar.setAttribute('aria-valuenow', nowText);
+    if (tlBar.getAttribute('aria-valuetext') !== phaseText) tlBar.setAttribute('aria-valuetext', phaseText);
+    if (tout.textContent !== seconds) tout.textContent = seconds;
     if (tour.isOpen) tour.follow();
     if (playing || tw || tour.isOpen) requestDraw();
   };

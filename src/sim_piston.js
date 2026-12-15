@@ -24,7 +24,7 @@
 (function () {
   "use strict";
 
-  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, C_FRESH, C_CO2, simText, SimBase } = window.CircleFlowSim;
+  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, simText, SimBase } = window.CircleFlowSim;
   const BAG_EXIT_RATIO = 2;                 // 呼気②でバッグから出る粒の速さ：管 H の流れの何倍まで（2026-11-04）
   const BAG_EXIT_MAX_LEAD = 1.2;            // そのために出発を早める時間の上限（秒）
   const TUBES = ["A", "B", "C", "F", "G", "P", "H"];
@@ -537,10 +537,7 @@
           pool.push(c);
         }
         const [x, y] = this.xy(p);
-        c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1));
-        c.setAttribute("fill", p.co2 ? C_CO2 : C_FRESH);
-        c.dataset.id = p.id;
-        c.style.display = "";
+        this.drawParticle(c, p, x, y);
         i++;
       }
       for (; i < pool.length; i++) pool[i].style.display = "none";

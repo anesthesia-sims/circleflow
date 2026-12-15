@@ -13063,6 +13063,19 @@ body { font-family:'PingFang TC','Hiragino Sans CNS','Noto Sans TC','Noto Sans C
 
   /** 2 つの方式で同じ部分。方式ごとのクラス（BellowsSim・PistonSim）がこれを継承する */
   class SimBase {
+    // 粒の要素は再利用する。別の粒や巻き戻しにも対応するため、前回の表示値は要素ごとに覚える。
+    drawParticle(el, p, x, y, square = false) {
+      const sx = x.toFixed(1), sy = y.toFixed(1);
+      if (el._px !== sx) { el.setAttribute(square ? "x" : "cx", sx); el._px = sx; }
+      if (el._py !== sy) { el.setAttribute(square ? "y" : "cy", sy); el._py = sy; }
+      if (!square) {
+        const color = p.co2 ? C_CO2 : C_FRESH;
+        if (el._color !== color) { el.setAttribute("fill", color); el._color = color; }
+      }
+      if (el._pid !== p.id) { el.dataset.id = p.id; el._pid = p.id; }
+      if (el.style.display) el.style.display = "";
+    }
+
     /** 時刻 tc（周期内）の肺胞の粒の数（連続値） */
     lungVol(tc) {
       return tc < this.TI ? this.g.LUNG_MIN + this.VT * tc / this.TI : this.g.LUNG_MIN + this.VT * (1 - this.exhFrac(tc - this.TI));
@@ -13216,7 +13229,7 @@ body { font-family:'PingFang TC','Hiragino Sans CNS','Noto Sans TC','Noto Sans C
 (function () {
   "use strict";
 
-  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, C_FRESH, C_CO2, simText, SimBase } = window.CircleFlowSim;
+  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, simText, SimBase } = window.CircleFlowSim;
   const TUBES = ["A", "B", "C", "D", "E"];
 
   class BellowsSim extends SimBase {
@@ -13760,10 +13773,7 @@ body { font-family:'PingFang TC','Hiragino Sans CNS','Noto Sans TC','Noto Sans C
           pool.push(c);
         }
         const [x, y] = this.xy(p);
-        c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1));
-        c.setAttribute("fill", p.co2 ? C_CO2 : C_FRESH);
-        c.dataset.id = p.id;
-        c.style.display = "";
+        this.drawParticle(c, p, x, y);
         i++;
       }
       for (; i < pool.length; i++) pool[i].style.display = "none";
@@ -13837,7 +13847,7 @@ body { font-family:'PingFang TC','Hiragino Sans CNS','Noto Sans TC','Noto Sans C
 (function () {
   "use strict";
 
-  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, C_FRESH, C_CO2, simText, SimBase } = window.CircleFlowSim;
+  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, simText, SimBase } = window.CircleFlowSim;
   const BAG_EXIT_RATIO = 2;                 // 呼気②でバッグから出る粒の速さ：管 H の流れの何倍まで（2026-11-04）
   const BAG_EXIT_MAX_LEAD = 1.2;            // そのために出発を早める時間の上限（秒）
   const TUBES = ["A", "B", "C", "F", "G", "P", "H"];
@@ -14350,10 +14360,7 @@ body { font-family:'PingFang TC','Hiragino Sans CNS','Noto Sans TC','Noto Sans C
           pool.push(c);
         }
         const [x, y] = this.xy(p);
-        c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1));
-        c.setAttribute("fill", p.co2 ? C_CO2 : C_FRESH);
-        c.dataset.id = p.id;
-        c.style.display = "";
+        this.drawParticle(c, p, x, y);
         i++;
       }
       for (; i < pool.length; i++) pool[i].style.display = "none";
@@ -14425,7 +14432,7 @@ body { font-family:'PingFang TC','Hiragino Sans CNS','Noto Sans TC','Noto Sans C
 (function () {
   "use strict";
 
-  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, C_FRESH, C_CO2, simText, SimBase } = window.CircleFlowSim;
+  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, simText, SimBase } = window.CircleFlowSim;
   const TUBES = ["A", "B", "C", "D", "R", "M"];   // M：リフレクタガス（O2）がガスモジュールから奥の端の手前まで下りる管（2026-11-05）
   const C_REFL = "#7a7a7a";                               // リフレクタガス（O2）の粒：駆動ガスと同じ灰（押すためのガス）
 
@@ -14977,8 +14984,7 @@ body { font-family:'PingFang TC','Hiragino Sans CNS','Noto Sans TC','Noto Sans C
             layer.insertBefore(r, layer._trail);
             sq.push(r);
           }
-          r.setAttribute("x", (x - 3.1).toFixed(1)); r.setAttribute("y", (y - 3.1).toFixed(1));
-          r.dataset.id = p.id; r.style.display = "";
+          this.drawParticle(r, p, x - 3.1, y - 3.1, true);
           j++;
           continue;
         }
@@ -14990,10 +14996,7 @@ body { font-family:'PingFang TC','Hiragino Sans CNS','Noto Sans TC','Noto Sans C
           layer.insertBefore(c, layer._trail);
           pool.push(c);
         }
-        c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1));
-        c.setAttribute("fill", p.co2 ? C_CO2 : C_FRESH);
-        c.dataset.id = p.id;
-        c.style.display = "";
+        this.drawParticle(c, p, x, y);
         i++;
       }
       for (; i < pool.length; i++) pool[i].style.display = "none";
@@ -15118,7 +15121,7 @@ body { font-family:'PingFang TC','Hiragino Sans CNS','Noto Sans TC','Noto Sans C
 (function () {
   "use strict";
 
-  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, C_FRESH, C_CO2, simText, SimBase } = window.CircleFlowSim;
+  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, simText, SimBase } = window.CircleFlowSim;
   const TUBES = ["A", "B", "C", "F", "W", "H"];
 
   class BlowerSim extends SimBase {
@@ -15651,10 +15654,7 @@ body { font-family:'PingFang TC','Hiragino Sans CNS','Noto Sans TC','Noto Sans C
           pool.push(c);
         }
         const [x, y] = this.xy(p);
-        c.setAttribute("cx", x.toFixed(1)); c.setAttribute("cy", y.toFixed(1));
-        c.setAttribute("fill", p.co2 ? C_CO2 : C_FRESH);
-        c.dataset.id = p.id;
-        c.style.display = "";
+        this.drawParticle(c, p, x, y);
         i++;
       }
       for (; i < pool.length; i++) pool[i].style.display = "none";
@@ -16252,9 +16252,10 @@ const LESSON = {"inspName": "吸氣時也循環", "expOpen": "選取「吸氣時
     const c = currentTime();
     if (focus?.kind === 'phase' && focus.ph !== phaseAt(c)) openPhase(phaseAt(c));
     tlCur.style.left = (c / CYC * 100).toFixed(2) + '%';
-    tlBar.setAttribute('aria-valuenow', c.toFixed(2));
-    tlBar.setAttribute('aria-valuetext', phaseAt(c)[0] + ' ' + L.sec(c));
-    tout.textContent = L.sec(c);
+    const nowText = c.toFixed(2), seconds = L.sec(c), phaseText = phaseAt(c)[0] + ' ' + seconds;
+    if (tlBar.getAttribute('aria-valuenow') !== nowText) tlBar.setAttribute('aria-valuenow', nowText);
+    if (tlBar.getAttribute('aria-valuetext') !== phaseText) tlBar.setAttribute('aria-valuetext', phaseText);
+    if (tout.textContent !== seconds) tout.textContent = seconds;
     if (tour.isOpen) tour.follow();
     if (playing || tw || tour.isOpen) requestDraw();
   };
