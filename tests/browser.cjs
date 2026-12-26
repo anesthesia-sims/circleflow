@@ -41,7 +41,7 @@ async function run(engine) {
             const sim = new ctor(window.SCENE_GEO[name], 7);
             const layer = document.createElementNS('http://www.w3.org/2000/svg','g');
             for (const t of [0, 1.6, 4.9, 12.2, 0.3, 1.6]) {
-              sim.seek(t); sim.render(layer);
+              sim.seek(t); CircleFlowSim.render(sim, layer);
               const circles = layer._pool.filter(el=>el.style.display!=='none');
               const squares = (layer._sq||[]).filter(el=>el.style.display!=='none');
               let i=0, j=0;
@@ -57,7 +57,7 @@ async function run(engine) {
             }
             const obs = new MutationObserver(()=>{});
             obs.observe(layer,{subtree:true,attributes:true,attributeFilter:['cx','cy','x','y','fill','data-id']});
-            sim.render(layer);
+            CircleFlowSim.render(sim, layer);
             check(!obs.takeRecords().length,name+' repeated writes');
             obs.disconnect();
           }
@@ -286,4 +286,6 @@ async function run(engine) {
     console.log(engine.name(),'phase, absorbent, paused DOM, modal, capture OK');
   } finally { await browser.close(); }
 }
-(async()=>{for(const engine of [chromium,webkit])await run(engine);})().catch(e=>{console.error(e);process.exitCode=1});
+// 引数でエンジンを選べる（node tests/browser.cjs chromium）。省くと両方を同時に動かす
+const engines={chromium,webkit}, names=process.argv.length>2?process.argv.slice(2):Object.keys(engines);
+Promise.allSettled(names.map(n=>run(engines[n]))).then(rs=>rs.forEach((r,i)=>{ if(r.status==='rejected'){console.error(names[i],r.reason);process.exitCode=1;} }));

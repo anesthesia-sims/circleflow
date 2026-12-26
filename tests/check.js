@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // CircleFlow © 2026 Masaaki Asamoto（朝元雅明）
 // 1 つの場面の粒の動きを点検する（ブラウザなしで Node.js で動かす）。
-// 使い方: node tests/check.js build/ja/bellows.json
+// 使い方: node tests/check.js bellows（./build.sh のあと。全部の場面は ./check.sh）
 //  - 回路の外：管・供給路・余剰ガスの粒が、その経路から 5 px より離れた回数（0 であること）
 //  - 巻き戻し：ある時刻へ進めた状態と、いったん戻ってから同じ時刻へ進めた状態が同じか（true であること）
 //  - 1 回換気量：1 呼吸ごとに肺胞へ入った粒の数（30 呼吸の平均・最小・最大）
@@ -9,20 +9,10 @@
 //  - ボリュームリフレクタ式だけ：吸気の終わりにリフレクタにある O2 の粒の数と、O2 の境目が患者側の端から何粒目か（30 呼吸の最小）、
 //    O2 が患者側の端まで届いて回路に入った回数（0 であること。「不足」の場面（geo.uptake > 0）では逆に 0 より多いこと）と、取り込まれた粒の数
 "use strict";
-const fs = require("fs");
-const path = require("path");
-global.window = global;
-global.document = { createElementNS: () => ({ setAttribute() {}, style: {}, dataset: {}, appendChild() {}, insertBefore() {} }) };
-const src = path.join(__dirname, "..", "src");
-eval(fs.readFileSync(path.join(src, "sim_common.js"), "utf8"));
-eval(fs.readFileSync(path.join(src, "sim_bellows.js"), "utf8"));
-eval(fs.readFileSync(path.join(src, "sim_piston.js"), "utf8"));
-eval(fs.readFileSync(path.join(src, "sim_reflector.js"), "utf8"));
-eval(fs.readFileSync(path.join(src, "sim_blower.js"), "utf8"));
-
-const file = process.argv[2];
-const geo = JSON.parse(fs.readFileSync(file, "utf8"));
-const make = () => (geo.kind === "piston" ? new PistonSim(geo, 7) : geo.kind === "reflector" ? new ReflectorSim(geo, 7) : geo.kind === "blower" ? new BlowerSim(geo, 7) : new BellowsSim(geo, 7));
+const { loadSims, readGeo, makeSim } = require("./load.cjs");
+loadSims();
+const name = process.argv[2], geo = readGeo(name);
+const make = () => makeSim(name, geo);
 const CYC = geo.CYC;
 
 // 回路の外
@@ -73,7 +63,7 @@ if (geo.kind === "reflector") {
   refl = `  リフレクタの O₂ ${o2min}〜${o2max} 粒（境目は患者側から ${depthMin} 粒目以上）  O₂ が回路に入った回数 ${sim.reflLeak}` + (geo.uptake ? `  取り込み ${sim.uptaken}` : "");
 }
 const ok = outside === 0 && rewind && (geo.kind !== "reflector" || (geo.uptake ? sim.reflLeak > 0 : sim.reflLeak === 0));
-console.log(`${path.basename(file, ".json").padEnd(14)} 回路の外 ${outside}  巻き戻し ${rewind}  ` +
+console.log(`${name.padEnd(14)} 回路の外 ${outside}  巻き戻し ${rewind}  ` +
             `1回換気量 平均 ${mean.toFixed(2)}（${Math.min(...vts)}〜${Math.max(...vts)}）  ` +
             `吸収剤を使い切る呼吸 ${full === null ? "300 呼吸までに使い切らない" : full}${refl}  ${ok ? "OK" : "NG"}`);
 process.exitCode = ok ? 0 : 1;

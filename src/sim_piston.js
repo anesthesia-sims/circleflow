@@ -24,49 +24,43 @@
 (function () {
   "use strict";
 
-  const { mulberry32, Poly, along, pathLen, interp, hexRGB, DT, WARM_CYCLES, LEAD, MIN_TRIP, RELAX_MIN, RELAX_V, simText, SimBase } = window.CircleFlowSim;
+  const { pathLen, interp, DT, LEAD, SimBase } = window.CircleFlowSim;
   const BAG_EXIT_RATIO = 2;                 // 呼気②でバッグから出る粒の速さ：管 H の流れの何倍まで（2026-11-04）
   const BAG_EXIT_MAX_LEAD = 1.2;            // そのために出発を早める時間の上限（秒）
-  const TUBES = ["A", "B", "C", "F", "G", "P", "H"];
 
   class PistonSim extends SimBase {
     constructor(geo, seed) {
-      super();
-      this.g = geo;
-      this.seed = seed || 7;
-      this.tubes = {};
-      for (const k of Object.keys(geo.tubes)) this.tubes[k] = new Poly(geo.tubes[k]);
-      this.supply = geo.supply.map(p => new Poly(p));
-      this.CYC = geo.CYC; this.TI = geo.TI; this.T2 = geo.T2; this.T3 = geo.T3;
-      this.SP = geo.SP;
-      this.spc = {};
-      for (const k of TUBES) this.spc[k] = geo.SP * ((geo.tubeSpacing || {})[k] || 1);   // 管ごとの係数（経路の長さを変えても粒の数を保つため）
-      this.FG = geo.FG_RATE;
-      this.VT = geo.VT_P;
+      super(geo, seed, ["A", "B", "C", "F", "G", "P", "H"]);
+      this.T2 = geo.T2; this.T3 = geo.T3;
       this.vp = this.VT / this.TI;                          // 吸気のピストンの送り出し（粒/秒）
       this.vd = this.VT / (this.T3 - this.T2);              // 呼気②のピストンの吸い込み（粒/秒）
       this.manual = !!geo.manual;                           // 用手換気
       this.vbag = (this.VT - this.FG * this.TI) / this.TI;  // 用手換気の吸気でバッグから押し出す量（粒/秒）
-      this.STEPS_PER_CYC = Math.round(this.CYC / DT);
-      this.cSlotDef = [];                                   // シリンダーの席：3 列 × 5 段（段 0 が口に近い上）
-      for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) this.cSlotDef.push([c, r]);
-      this.gSlotDef = geo.bag.slots;
-      this.lSlotDef = geo.lung.slots;
-      this.hilum = geo.lung.hilum;
-      this.tau = geo.exhale.tau; this.tEnd = geo.exhale.tEnd;
-      this.exNorm = 1 - Math.exp(-this.tEnd / this.tau);
-      const ab = geo.absorber;
-      this.absRows = ab.rows; this.absCap = ab.cap; this.absSpread = ab.spread;
-      this.absFresh = hexRGB(ab.fresh); this.absUsedC = hexRGB(ab.used);
-      this.swaps = [];
-      this.tracked = null;
-      this.trail = [];
+      this.rooms.g = this.bagRoom([geo.nodes.APL, geo.nodes.BAGM], "H", geo.NG_FULL);
+      this.rooms.c = this.cylinderRoom();
+      this.releases = [this.lungRelease("e1"), ...(this.manual ? [
+        { phase: "i", from: "e1", at: this.CYC, store: "g", min: 1, plan: (...a) => this.planSteady("H", this.vbag, ...a) },   // 呼吸バッグを一定の速さで押す
+      ] : [
+        { phase: "e2", from: "e1", at: this.T2, store: "g", min: 1, plan: (...a) => this.planBag(...a) },
+        { phase: "i", from: "e3", at: this.CYC, lead: Infinity, store: "c", min: geo.NC_MIN, max: geo.NC_FULL,   // ピストンが止まってから組む（口の管 P は止まっている）
+          plan: (...a) => this.planSteady("P", this.vp, ...a) },
+      ])];
+      this.releaseOrder = ["c", "l", "g"];
       this.reset();
+    }
+    /** シリンダーの席：3 列 × 5 段（段 0 が口に近い上） */
+    cylinderRoom() {
+      const cy = this.g.cylinder, top = cy.top + 1, seats = [];
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) seats.push([c, r]);
+      const near = i => 1 / (seats[i][1] + 1);
+      return { seats, mouth: [this.g.nodes.CYLM], tube: "P", text: "cyl", inWeight: near, outWeight: near,
+               xy: (i, tc) => {
+                 const [c, r] = seats[i], h = Math.max(0, interp(cy.keyT, cy.keyY, tc) - 3 - top);
+                 return [cy.x + (c - 1) * 12, top + h * (r + 0.5) / 5];
+               } };
     }
 
     // ---------- 時刻と場面 ----------
-    get t() { return this.n * DT; }
-    tc(t) { const c = this.CYC; return ((t % c) + c) % c; }
     phase(tc) {
       // 3.6 秒が剰余で 3.599999… になってもバーと同じ刻みで呼気②へ移る。
       // 流速の連続関数や粒の位置に渡す時刻は丸めない。
@@ -74,20 +68,6 @@
       return c < this.TI ? "i" : this.manual || c < this.T2 ? "e1" : c < this.T3 ? "e2" : "e3";
     }
     phaseStart(ph) { return { i: 0, e1: this.TI, e2: this.T2, e3: this.T3 }[ph]; }
-
-    exhFrac(dt) {
-      if (dt <= 0) return 0;
-      if (dt >= this.tEnd) return 1;
-      return (1 - Math.exp(-dt / this.tau)) / this.exNorm;
-    }
-    exRate(dt) {
-      if (dt < 0 || dt >= this.tEnd) return 0;
-      return this.vtAct * Math.exp(-dt / this.tau) / (this.tau * this.exNorm);
-    }
-    lungScale(tc) {
-      const L = this.g.lung;
-      return L.s0 + (L.s1 - L.s0) * (this.lungVol(tc) - this.g.LUNG_MIN) / this.VT;
-    }
 
     /** 各管の流れの速さ（px/s、＋は管の向き） */
     flows(tc) {
@@ -105,157 +85,24 @@
       return { A: 0, B: -ex * s.B, C: ex * s.C, F: -FG * s.F, G: 0, P: 0, H: (ex + FG) * s.H };
     }
 
-    // ---------- 席の位置 ----------
-    headY(tc) { const c = this.g.cylinder; return interp(c.keyT, c.keyY, tc); }
-    bagScale(tc) { const b = this.g.bag; return interp(b.keyT, b.keyS, tc); }
-    cSlotXY(idx, tc) {
-      const cy = this.g.cylinder, [c, r] = this.cSlotDef[idx];
-      const top = cy.top + 1, h = Math.max(0, this.headY(tc === undefined ? this.tc(this.t) : tc) - 3 - top);
-      return [cy.x + (c - 1) * 12, top + h * (r + 0.5) / 5];
-    }
-    gSlotXY(idx, tc) {
-      const [x, y] = this.gSlotDef[idx], [px, py] = this.g.bag.pivot;
-      const sc = this.bagScale(tc === undefined ? this.tc(this.t) : tc);
-      return [px + (x - px) * sc, py + (y - py) * sc];
-    }
-    lSlotXY(idx, tc) {
-      const [x, y] = this.lSlotDef[idx], [hx, hy] = this.hilum;
-      const sc = this.lungScale(tc === undefined ? this.tc(this.t) : tc);
-      return [hx + (x - hx) * sc, hy + (y - hy) * sc];
-    }
-    slotXY(store, idx, tc) { return store === "c" ? this.cSlotXY(idx, tc) : store === "g" ? this.gSlotXY(idx, tc) : this.lSlotXY(idx, tc); }
-
-    // ---------- 初期化 ----------
-    reset() {
+    seedParticles() {
       const g = this.g;
-      this.rng = mulberry32(this.seed);
-      this.particles = [];
-      this.byId = new Map();
-      this.nextId = 1;
-      this.cSlots = new Array(this.cSlotDef.length).fill(null);
-      this.gSlots = new Array(this.gSlotDef.length).fill(null);
-      this.lSlots = new Array(this.lSlotDef.length).fill(null);
-      this.relC = []; this.relL = []; this.relG = [];
-      this.planned = { i: false, e1: false, e2: false };
-      this.vtAct = this.VT;
-      this.absUse = new Array(this.absRows.length).fill(0);
-      this.absorbed = 0;
-      this.lastPhase = null;
-      this.aplStart = null;
-      this.checkpoints = new Map();
-      this.trail = [];
-      const t0 = -WARM_CYCLES * this.CYC;
-      this.n = Math.round(t0 / DT);
-      const co2Init = { A: () => false, B: () => true, C: () => true, F: s => s < g.absD[0], G: () => false, P: () => false, H: () => true };
-      for (const nm of TUBES) {
-        const L = this.tubes[nm].L, sp = this.spc[nm], n = Math.floor(L / sp);
-        for (let i = 0; i < n; i++) this.add({ st: "tube", tube: nm, s: (i + 0.5) * sp, co2: co2Init[nm]((i + 0.5) * sp) });
-      }
-      if (!this.manual) for (let i = 0; i < g.NC_FULL; i++) { const p = this.add({ st: "slot", store: "c", slot: i, co2: false }); this.cSlots[i] = p.id; }   // 用手換気ではシリンダーは空
-      for (let i = 0; i < Math.round(g.bag.keyN[0]); i++) {
-        const idx = this.pickBagEntry();
-        const p = this.add({ st: "slot", store: "g", slot: idx, co2: true }); this.gSlots[idx] = p.id;
-      }
-      for (let i = 0; i < g.LUNG_MIN; i++) {
-        const idx = this.pickLungEntry();
-        const p = this.add({ st: "slot", store: "l", slot: idx, co2: true }); this.lSlots[idx] = p.id;
-      }
-      const Lmax = Math.max(...this.supply.map(p => p.L));
-      this.setNextKs((t0 - Lmax / g.SUP_V) * this.FG - (g.supplyPhase || 0));
-      this.spawnSupply();
-      while (this.n < 0) this.step();
-      this.saveCheckpoint();
+      this.seedTubes({ A: () => false, B: () => true, C: () => true, F: s => s < g.absD[0], G: () => false, P: () => false, H: () => true });
+      if (!this.manual) this.seedRoom("c", g.NC_FULL, true, false);   // 用手換気ではシリンダーは空
+      this.seedRoom("g", Math.round(g.bag.keyN[0]));
+      this.seedRoom("l", g.LUNG_MIN);
     }
 
-    // ---------- 供給路 ----------
-    spawnTime(k) {
-      // 出発時刻は、そのガスのバイパスの経路の長さで決める（1.3.1：気化室を通る粒の経路は 44 px 長いが、その長さで出発を早めると、
-      // 合流より手前の共有の管で粒の間隔が 44・88・132 px と乱れる（本人の指摘）。気化室を通る粒は合流点に 0.5 秒遅れて着く）
-      return (k + (this.g.supplyPhase || 0)) / this.FG - this.supply[(k & 1) ? 1 : 2].L / this.g.SUP_V;
-    }
-    /** 供給路の粒を出す。O2（偶数 k）と N2O（奇数 k）は経路の長さが違い、同じ到着時刻でも出発時刻が違うので、
-     *  別々のカウンターで出す（2026-11-04：1 つのカウンターで交互に出していたため、N2O が O2 より 3 秒遅れて出発し、
-     *  配管端末器から 230 px 上に現れていた） */
-    spawnSupply() {
-      const t = this.t;
-      for (const par of [0, 1]) {
-        while (this.spawnTime(this.nextKs[par]) <= t + 1e-9) {
-          const k = this.nextKs[par]; this.nextKs[par] += 2;
-          const path = this.supply[this.supIdx(k)];
-          const s = (t - this.spawnTime(k)) * this.g.SUP_V;
-          if (s < path.L) this.add({ st: "sup", sup: this.supIdx(k), s, k, kind: par ? "N2O" : "O2", co2: false });
-        }
-      }
-    }
-    /** k 番目の粒が通る供給路：偶数は O2・奇数は N2O の流量計から出て、合流管で混ざったあと 6 粒のうち 2 粒（O2 と N2O が 1 粒ずつ）が
-     *  気化室を通り、残りはバイパスを通る（供給路 0：O2 → 気化室、1：N2O → バイパス、2：O2 → バイパス、3：N2O → 気化室。2026-11-04） */
-    supIdx(k) { return [0, 1, 2, 3, 2, 1][((k % 6) + 6) % 6]; }
-    /** 最初に出す k：t0 までに出発している最初の偶数と奇数 */
-    setNextKs(k0) { k0 = Math.ceil(k0); this.nextKs = [k0 + (k0 & 1), k0 + 1 - (k0 & 1)]; }
-
-    // ---------- 席の選び方 ----------
-    freeOf(slots) { const a = []; slots.forEach((v, i) => { if (v === null) a.push(i); }); return a; }
-    seatedOf(slots) { const a = []; slots.forEach((v, i) => { if (v !== null && this.byId.get(v).st === "slot") a.push(i); }); return a; }
-    pickCylEntry() { const f = this.freeOf(this.cSlots); return f.length ? this.pickWeighted(f, i => 1 / (this.cSlotDef[i][1] + 1)) : -1; }
-    pickCylExit() { const o = this.seatedOf(this.cSlots); return o.length ? this.pickWeighted(o, i => 1 / (this.cSlotDef[i][1] + 1)) : -1; }
-    bagMouthDist(i) { const [x, y] = this.gSlotDef[i], [mx, my] = this.g.nodes.BAGM; return Math.hypot(x - mx, y - my); }
-    pickBagEntry() { const f = this.freeOf(this.gSlots); return f.length ? this.pickWeighted(f, i => 1 / (this.bagMouthDist(i) + 15)) : -1; }
-    pickBagExit() { const o = this.seatedOf(this.gSlots); return o.length ? this.pickWeighted(o, i => 1 / (this.bagMouthDist(i) + 15)) : -1; }
-    pickLungEntry() {
-      const free = this.freeOf(this.lSlots), LG = this.g.nodes.LG;
-      if (!free.length) return -1;
-      return this.pickWeighted(free, i => { const [x, y] = this.lSlotXY(i); return 1 / Math.pow(Math.hypot(x - LG[0], y - LG[1]) + 8, 2); });
-    }
-    pickLungExit() {
-      const occ = this.seatedOf(this.lSlots);
-      if (!occ.length) return -1;
-      return this.pickWeighted(occ, i => Math.pow(this.byId.get(this.lSlots[i]).age + 1, 2));
-    }
-    countOf(slots) { return slots.reduce((n, v) => n + (v !== null ? 1 : 0), 0); }
-    cylCount() { return this.countOf(this.cSlots); }
-    bagCount() { return this.countOf(this.gSlots); }
-    lungCount() { return this.countOf(this.lSlots); }
-
-    // ---------- 管の出入り ----------
-    /** 管 nm の弧長 s に入る。粒はいつも管の中心線の上（近すぎる粒は step() の均しで離れる） */
-    enterTube(p, nm, s) {
-      p.st = "tube"; p.tube = nm; p.s = s;
-      delete p.path; delete p.dest;
-    }
-    toRoom(p, store, idx, path, speed) {
-      ({ c: this.cSlots, g: this.gSlots, l: this.lSlots })[store][idx] = p.id;
-      this.startTransit(p, path, speed, { type: "slot", store, slot: idx });
-    }
-
+    // ---------- 管のつながり ----------
     exitFar(p, over, F) {
-      const g = this.g, nd = g.nodes, tc = this.tc(this.t);
       switch (p.tube) {
         case "A": this.enterTube(p, "B", over); break;
-        case "B": {                                                   // 肺胞へ
-          const idx = this.pickLungEntry();
-          if (idx < 0) { p.s = this.tubes.B.L; break; }
-          p.co2 = true;
-          this.toRoom(p, "l", idx, [nd.LG, this.lSlotXY(idx)], Math.max(Math.abs(F.B), 60));
-          break;
-        }
+        case "B": this.enterRoom(p, "l", over, F.B); break;              // 肺胞へ
         case "C": this.enterTube(p, F.F > 0 ? "F" : "H", over); break;   // 呼気②は吸収装置へ、ほかはバッグ側へ
-        case "F": this.enterTube(p, "G", over); break;               // 吸収装置を抜けてデカップリング弁へ
-        case "G": this.enterTube(p, this.manual ? "A" : "P", over); break;     // 用手換気ではそのまま吸気側へ
-        case "P": {                                                   // シリンダーへ
-          const idx = this.pickCylEntry();
-          if (idx < 0) { p.s = this.tubes.P.L; break; }
-          this.toRoom(p, "c", idx, [nd.CYLM, this.cSlotXY(idx, tc)], Math.max(Math.abs(F.P), 60));
-          break;
-        }
-        case "H": {                                                   // 呼吸バッグへ。満杯なら余剰ガス排出装置へ
-          if (this.bagCount() < g.NG_FULL) {
-            const idx = this.pickBagEntry();
-            this.toRoom(p, "g", idx, [nd.APL, nd.BAGM, this.gSlotXY(idx, tc)], Math.max(Math.abs(F.H), 60));
-          } else {
-            this.startScavenging(p); p.s = over * (g.SCAV_V / Math.max(F.H, 1));
-          }
-          break;
-        }
+        case "F": this.enterTube(p, "G", over); break;                   // 吸収装置を抜けてデカップリング弁へ
+        case "G": this.enterTube(p, this.manual ? "A" : "P", over); break;   // 用手換気ではそのまま吸気側へ
+        case "P": this.enterRoom(p, "c", over, F.P); break;              // シリンダーへ
+        case "H": this.enterRoom(p, "g", over, F.H); break;              // 呼吸バッグへ。満杯なら余剰ガス排出装置へ
       }
     }
     exitNear(p, over) {
@@ -266,41 +113,12 @@
         case "P": this.enterTube(p, "A", over); break;        // シリンダーのガスは吸気側へ
       }
     }
+    supplyArrive(p, over, F) {
+      if (F.G > 0) this.enterTube(p, "G", over);              // ピストンが吸い込むときはデカップリング弁へ
+      else this.enterTube(p, "F", this.tubes.F.L - over);     // ほかは吸収装置を逆に通ってバッグへ
+    }
 
     // ---------- 部屋から出る粒の予定 ----------
-    farGapAt(nm, dt) {
-      const v = this.flows(this.tc(this.t))[nm], L = this.tubes[nm].L;
-      let smax = -Infinity, leaving = 0;
-      for (const p of this.particles) if (p.st === "tube" && p.tube === nm) {
-        const s = p.s + v * dt;
-        if (s > L) leaving++; else if (s > smax) smax = s;
-      }
-      return { gap: smax === -Infinity ? Infinity : L - smax, leaving };
-    }
-    planCount(sp, D, gap0, nAvail) {
-      const V1 = Math.max(0, sp - Math.min(gap0, sp));
-      const nDisp = Math.floor((D - V1) / sp + 1e-9) + 1;
-      return { V1, n: Math.max(0, Math.min(nAvail, nDisp)) };
-    }
-    /** シリンダー：吸気のあいだ一定の速さで送り出す */
-    planCyl(tPhase, gap0, nAvail) {
-      const sp = this.spc.P, v = this.vp * sp, out = [];
-      const { V1, n } = this.planCount(sp, v * this.TI, gap0, nAvail);
-      for (let k = 1; k <= n; k++) out.push(tPhase + (V1 + (k - 1) * sp) / v + DT);
-      return out;
-    }
-    planLung(tPhase, gap0, nIn) {
-      const sp = this.spc.B, out = [];
-      this.vtAct = Math.max(1, nIn);
-      const D = this.vtAct * sp;
-      const { V1, n } = this.planCount(sp, D, gap0, nIn);
-      for (let k = 1; k <= n; k++) {
-        const f = (V1 + (k - 1) * sp) / D;
-        const dt = f >= 1 ? this.tEnd : -this.tau * Math.log(1 - f * this.exNorm);
-        out.push(tPhase + dt + DT);
-      }
-      return out;
-    }
     /** 呼吸バッグ：呼気②のあいだ、ピストンが吸い込む量のうち新鮮ガスと呼気で足りない分を出す（速さは呼気の曲線で変わる） */
     planBag(tPhase, gap0, nAvail) {
       const sp = this.spc.H, h = 0.002, dur = this.T3 - this.T2;
@@ -323,259 +141,8 @@
     /** 呼吸バッグの席から口（BAGM）を通って APL の分岐までの道のりの平均（px） */
     bagExitLen() {
       const nd = this.g.nodes, tc = this.T2;
-      let s = 0; for (let i = 0; i < this.gSlotDef.length; i++) s += pathLen([this.slotXY("g", i, tc), nd.BAGM, nd.APL]);
-      return s / Math.max(1, this.gSlotDef.length);
-    }
-    /** 用手換気の吸気：呼吸バッグを一定の速さで押す */
-    planBagManual(tPhase, gap0, nAvail) {
-      const sp = this.spc.H, v = this.vbag * sp, out = [];
-      const { V1, n } = this.planCount(sp, v * this.TI, gap0, nAvail);
-      for (let k = 1; k <= n; k++) out.push(tPhase + (V1 + (k - 1) * sp) / v + DT);
-      return out;
-    }
-    /** 次の場面の予定を先に組む（切り替わり時点の端の空きと部屋の個数を予測） */
-    planAhead(ph, tc) {
-      const g = this.g;
-      if (this.manual) {
-        if (ph === "i" && !this.planned.e1 && tc >= this.TI - LEAD) {
-          const dt = this.TI - tc, { gap, leaving } = this.farGapAt("B", dt);
-          this.relL = this.planLung(this.t + dt, gap, Math.max(0, this.lungCount() + leaving - g.LUNG_MIN)); this.planned.e1 = true;
-        }
-        if (ph === "e1" && !this.planned.i && tc >= this.CYC - LEAD) {
-          const dt = this.CYC - tc, { gap, leaving } = this.farGapAt("H", dt);
-          this.relG = this.planBagManual(this.t + dt, gap, Math.max(0, Math.min(g.NG_FULL, this.bagCount() + leaving) - 1)); this.planned.i = true;
-        }
-        return;
-      }
-      if (ph === "i" && !this.planned.e1 && tc >= this.TI - LEAD) {
-        const dt = this.TI - tc, { gap, leaving } = this.farGapAt("B", dt);
-        this.relL = this.planLung(this.t + dt, gap, Math.max(0, this.lungCount() + leaving - g.LUNG_MIN)); this.planned.e1 = true;
-      }
-      if (ph === "e1" && !this.planned.e2 && tc >= this.T2 - LEAD) {
-        const dt = this.T2 - tc, { gap, leaving } = this.farGapAt("H", dt);
-        this.relG = this.planBag(this.t + dt, gap, Math.max(0, Math.min(g.NG_FULL, this.bagCount() + leaving) - 1)); this.planned.e2 = true;
-      }
-      if (ph === "e3" && !this.planned.i) {                     // ピストンが止まってから組む（口の管 P は止まっている）
-        const dt = this.CYC - tc, { gap, leaving } = this.farGapAt("P", dt);
-        this.relC = this.planCyl(this.t + dt, gap, Math.max(0, Math.min(g.NC_FULL, this.cylCount() + leaving) - g.NC_MIN)); this.planned.i = true;
-      }
-    }
-    scheduleReleases(ph, tPhase) {
-      const g = this.g;
-      if (this.manual && ph === "i") {
-        if (!this.planned.i) this.relG = this.planBagManual(tPhase, this.farGapAt("H", 0).gap, Math.max(0, this.bagCount() - 1));
-        this.planned.i = false;
-      } else if (ph === "i") {
-        if (!this.planned.i) this.relC = this.planCyl(tPhase, this.farGapAt("P", 0).gap, Math.max(0, this.cylCount() - g.NC_MIN));
-        this.planned.i = false;
-      } else if (ph === "e1") {
-        if (!this.planned.e1) this.relL = this.planLung(tPhase, this.farGapAt("B", 0).gap, Math.max(0, this.lungCount() - g.LUNG_MIN));
-        this.planned.e1 = false;
-      } else if (ph === "e2") {
-        if (!this.planned.e2) this.relG = this.planBag(tPhase, this.farGapAt("H", 0).gap, Math.max(0, this.bagCount() - 1));
-        this.planned.e2 = false;
-      }
-    }
-    releaseFrom(store, tArr) {
-      const g = this.g, nd = g.nodes, tc = this.tc(this.t);
-      const slots = { c: this.cSlots, g: this.gSlots, l: this.lSlots }[store];
-      const idx = store === "c" ? this.pickCylExit() : store === "g" ? this.pickBagExit() : this.pickLungExit();
-      if (idx < 0) return false;
-      const p = this.byId.get(slots[idx]);
-      slots[idx] = null;
-      const from = this.slotXY(store, idx, tc);
-      const path = store === "c" ? [from, nd.CYLM] : store === "g" ? [from, nd.BAGM, nd.APL] : [from, nd.LG];
-      const tube = store === "c" ? "P" : store === "g" ? "H" : "B";
-      this.startTransit(p, path, pathLen(path) / Math.max(tArr - this.t, MIN_TRIP), { type: "tube", tube, far: true });
-      return true;
-    }
-
-    // ---------- 1 刻み ----------
-    step() {
-      const g = this.g;
-      const t = this.t, tc = this.tc(t), ph = this.phase(tc);
-      const F = this.flows(tc);
-      if (ph !== this.lastPhase) {
-        const tPhase = t - (tc - this.phaseStart(ph));
-        this.scheduleReleases(ph, tPhase);
-        const aging = (this.manual ? { i: "g", e1: "l" } : { i: "c", e1: "l", e2: "g" })[ph];
-        if (aging) for (const p of this.particles) if (p.st === "slot" && p.store === aging) p.age++;
-        this.lastPhase = ph;
-      }
-      this.planAhead(ph, tc);
-      for (const p of this.particles.slice()) {
-        if (p.st === "tube") {
-          const v = F[p.tube];
-          if (!v) continue;
-          p.s += v * DT;
-          const L = this.tubes[p.tube].L;
-          if (p.s > L) this.exitFar(p, p.s - L, F);
-          else if (p.s < 0) this.exitNear(p, -p.s);
-        } else if (p.st === "sup") {
-          p.s += g.SUP_V * DT;
-          const L = this.supply[p.sup].L;
-          if (p.s > L) {
-            const over = p.s - L;
-            if (F.G > 0) this.enterTube(p, "G", over);                     // ピストンが吸い込むときはデカップリング弁へ
-            else this.enterTube(p, "F", this.tubes.F.L - over);          // ほかは吸収装置を逆に通ってバッグへ
-          }
-        } else if (p.st === "trans") {
-          p.u += p.speed * DT;
-          if (p.u >= p.pathL) {
-            const d = p.dest;
-            if (d.type === "slot") { p.st = "slot"; p.store = d.store; p.slot = d.slot; delete p.path; delete p.dest; }
-            else this.enterTube(p, d.tube, d.far ? this.tubes[d.tube].L - 1e-6 : 0);
-          }
-        } else if (p.st === "scav") {
-          p.s += g.SCAV_V * DT;
-          if (p.s > this.tubes.S.L) this.remove(p);
-        }
-      }
-      // 管の中の圧の均し（上昇式ベローズ版と同じ）
-      for (const nm of TUBES) {
-        const arr = this.particles.filter(p => p.st === "tube" && p.tube === nm).sort((a, b) => a.s - b.s);
-        const dmin = RELAX_MIN * this.spc[nm], L = this.tubes[nm].L, mv = RELAX_V * DT;
-        for (let i = 1; i < arr.length; i++) {
-          const a = arr[i - 1], b = arr[i], d = b.s - a.s;
-          if (d < dmin) { const m = Math.min(mv, (dmin - d) / 2); a.s = Math.max(0, a.s - m); b.s = Math.min(L, b.s + m); }
-        }
-      }
-      while (this.relC.length && t >= this.relC[0] - LEAD) this.releaseFrom("c", this.relC.shift());
-      while (this.relL.length && t >= this.relL[0] - LEAD) this.releaseFrom("l", this.relL.shift());
-      while (this.relG.length && t >= (this.relG[0].t ?? this.relG[0]) - (this.relG[0].lead ?? LEAD)) { const r = this.relG.shift(); this.releaseFrom("g", r.t ?? r); }
-      // 吸収装置（上昇式ベローズ版と同じ）
-      const rows = this.absRows, sLo = rows[0][0], sHi = rows[rows.length - 1][1];
-      for (const p of this.particles) {
-        if (p.st !== "tube" || p.tube !== "F" || !p.co2 || p.s < sLo || p.s >= sHi) continue;
-        const k = this.absUse.findIndex(u => u < 1 - 1e-9);
-        if (k < 0) continue;
-        p.co2 = false;
-        if (this.n >= 0) this.absorb(k);
-      }
-      this.n++;
-      if (this.swaps.includes(this.n)) this.absUse.fill(0);
-      this.spawnSupply();
-      if (this.tracked !== null) {
-        const p = this.byId.get(this.tracked);
-        if (p) { const [x, y] = this.xy(p); this.recordTrail(x, y); }
-      }
-      if (this.n >= 0 && this.n % this.STEPS_PER_CYC === 0) this.saveCheckpoint();
-    }
-
-    // ---------- 吸収剤 ----------
-    absorb(k) {
-      this.absorbed++;
-      let carry = 0;
-      for (let i = 0; k + i < this.absUse.length; i++) {
-        const amt = (i < this.absSpread.length ? this.absSpread[i] : 0) / this.absCap + carry;
-        if (amt <= 1e-12) break;
-        const take = Math.min(1 - this.absUse[k + i], amt);
-        this.absUse[k + i] += take;
-        carry = amt - take;
-      }
-    }
-
-    // ---------- 位置 ----------
-    xy(p) {
-      const tc = this.tc(this.t);
-      switch (p.st) {
-        case "tube": return this.tubes[p.tube].xy(p.s);
-        case "sup": return this.supply[p.sup].xy(p.s);
-        case "scav": return this.tubes.S.xy(this.scavPosition(p));
-        case "slot": return this.slotXY(p.store, p.slot, tc);
-        case "trans": {
-          const path = p.path.slice();
-          if (p.dest.type === "slot") path[path.length - 1] = this.slotXY(p.dest.store, p.dest.slot, tc);
-          return along(path, p.u / p.pathL);
-        }
-      }
-      return [0, 0];
-    }
-
-    // ---------- 保存と巻き戻し ----------
-    snapshot() {
-      return JSON.stringify({
-        n: this.n, aplStart: this.aplStart, rng: this.rng.state, nextId: this.nextId, nextKs: this.nextKs,
-        relC: this.relC, relL: this.relL, relG: this.relG, lastPhase: this.lastPhase, planned: this.planned, vtAct: this.vtAct,
-        absUse: this.absUse, absorbed: this.absorbed,
-        cSlots: this.cSlots, gSlots: this.gSlots, lSlots: this.lSlots, particles: this.particles,
-      });
-    }
-    restore(snap) {
-      const o = JSON.parse(snap);
-      this.n = o.n; this.aplStart = o.aplStart; this.rng.state = o.rng; this.nextId = o.nextId; this.nextKs = o.nextKs;
-      this.relC = o.relC; this.relL = o.relL; this.relG = o.relG; this.lastPhase = o.lastPhase; this.planned = o.planned; this.vtAct = o.vtAct;
-      this.absUse = o.absUse; this.absorbed = o.absorbed;
-      this.cSlots = o.cSlots; this.gSlots = o.gSlots; this.lSlots = o.lSlots;
-      this.particles = o.particles;
-      this.byId = new Map(this.particles.map(p => [p.id, p]));
-    }
-
-
-    // ---------- 描画 ----------
-    render(layer) {
-      if (!layer._pool) { layer._pool = []; layer._trail = null; layer._ring = null; }
-      const pool = layer._pool;
-      const ns = "http://www.w3.org/2000/svg";
-      if (!layer._trail) {
-        const pl = document.createElementNS(ns, "polyline");
-        pl.setAttribute("fill", "none"); pl.setAttribute("stroke", "#d33"); pl.setAttribute("stroke-width", "2");
-        pl.setAttribute("stroke-opacity", "0.6"); pl.setAttribute("stroke-linejoin", "round");
-        layer.appendChild(pl); layer._trail = pl;
-        const ring = document.createElementNS(ns, "circle");
-        ring.setAttribute("r", "8"); ring.setAttribute("fill", "none"); ring.setAttribute("stroke", "#d33"); ring.setAttribute("stroke-width", "2.2");
-        layer.appendChild(ring); layer._ring = ring;
-      }
-      let i = 0;
-      for (const p of this.particles) {
-        let c = pool[i];
-        if (!c) {
-          c = document.createElementNS(ns, "circle");
-          c.setAttribute("r", "3.3"); c.setAttribute("stroke", "#fff"); c.setAttribute("stroke-width", "1");
-          c.style.cursor = "pointer";
-          layer.insertBefore(c, layer._trail);
-          pool.push(c);
-        }
-        const [x, y] = this.xy(p);
-        this.drawParticle(c, p, x, y);
-        i++;
-      }
-      for (; i < pool.length; i++) pool[i].style.display = "none";
-      this.renderAbsorbent(layer);
-      const tp = this.tracked !== null ? this.byId.get(this.tracked) : null;
-      if (tp) {
-        const [x, y] = this.xy(tp);
-        layer._ring.style.display = ""; layer._ring.setAttribute("cx", x.toFixed(1)); layer._ring.setAttribute("cy", y.toFixed(1));
-        const tNow = this.t, pts = this.trail.filter(q => tNow - q[0] <= this.CYC * 2);
-        layer._trail.setAttribute("points", pts.map(q => q[1].toFixed(1) + "," + q[2].toFixed(1)).join(" "));
-        layer._trail.style.display = "";
-      } else {
-        layer._ring.style.display = "none"; layer._trail.style.display = "none";
-      }
-    }
-    renderAbsorbent(layer) {
-      const svg = layer.ownerSVGElement;
-      if (!svg) return;
-      if (!layer._abs) {
-        layer._abs = Array.from(svg.querySelectorAll("[data-absrow]")).map((el, i) => ({
-          el, row: +el.getAttribute("data-absrow"), j: ((i * 0.6180339887) % 1 - 0.5) * 0.5, last: "",
-        }));
-      }
-      const f = this.absFresh, u = this.absUsedC;
-      for (const gr of layer._abs) {
-        const a = this.absUse[gr.row];
-        const v = Math.min(1, Math.max(0, a + gr.j * 4 * a * (1 - a)));
-        const col = "rgb(" + [0, 1, 2].map(i => Math.round(f[i] + (u[i] - f[i]) * v)).join(",") + ")";
-        if (col !== gr.last) { gr.el.setAttribute("fill", col); gr.last = col; }
-      }
-    }
-    describe(p) {
-      if (!p) return "";
-      const inAbs = p.st === "tube" && p.tube === "F" && p.s >= this.g.absD[0] && p.s <= this.g.absD[1];
-      const T = simText();
-      const where = { tube: inAbs ? T.inAbs : { A: T.A, B: T.B, C: T.C, F: T.F, G: T.G, P: T.P, H: T.H }[p.tube],
-        sup: T.sup, scav: T.scav, slot: { c: T.cyl, g: T.bag, l: T.lung }[p.store], trans: T.trans }[p.st];
-      return T.fmt(p.kind === "O2" ? "O₂" : "N₂O", p.id, p.co2, where);
+      let s = 0; for (let i = 0; i < this.rooms.g.seats.length; i++) s += pathLen([this.slotXY("g", i, tc), nd.BAGM, nd.APL]);
+      return s / Math.max(1, this.rooms.g.seats.length);
     }
   }
 

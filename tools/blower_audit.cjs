@@ -35,9 +35,9 @@ function audit(scene, variant, seed) {
       if(p.st==='slot' && p.store==='g') fromBag.add(p.id);
       return p;
     }
-    pickBagExit(){
-      if (variant!=='uniform') return super.pickBagExit();
-      const seats=this.seatedOf(this.gSlots);
+    pickExit(store){
+      if (variant!=='uniform' || store!=='g') return super.pickExit(store);
+      const seats=this.takenSeats(store);
       return seats.length ? this.pickWeighted(seats,()=>1) : -1;
     }
     spawnTime(k){

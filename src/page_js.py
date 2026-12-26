@@ -94,7 +94,7 @@ MAIN_JS = r"""
     v.plate.setAttribute('transform', 'translate(0 ' + 6 * lift + ')');
     v.spring.setAttribute('transform', 'scale(1 ' + (1 - 0.25 * lift) + ')');
   };
-  const drawSim = tt => { sim.seek(tt); sim.render(layer); drawValve(); if (sim.tubeD && sim.tubeD.bypass) figs[type].classList.toggle('bypOpen', !!sim.bypass); };   // バイパス弁の栓は粒の道と同じ時刻で回す（1.7.4）
+  const drawSim = tt => { sim.seek(tt); CircleFlowSim.render(sim, layer); drawValve(); if (sim.tubeD && sim.tubeD.bypass) figs[type].classList.toggle('bypOpen', !!sim.bypass); };   // バイパス弁の栓は粒の道と同じ時刻で回す（1.7.4）
 
   if (q.has('t')) {                     // コマ撮り用：指定時刻で止める
     document.body.classList.add('cap');
@@ -476,7 +476,7 @@ MAIN_JS = r"""
   document.querySelectorAll('[data-flow]').forEach(b => b.onclick = () => { comparePause(); show(key(family(type), b.dataset.flow, man)); });
   document.querySelectorAll('[data-vent]').forEach(b => b.onclick = () => { comparePause(); const mn = b.dataset.vent === 'man'; show(key(family(type), avail(family(type), flow, mn), mn)); });
   playBtn.onclick = () => setPlaying(!playing);
-  $('absSwap').onclick = () => { sim.seek(t); sim.swapAbsorbent(); sim.render(layer); updateAbs(t); };
+  $('absSwap').onclick = () => { sim.seek(t); sim.swapAbsorbent(); CircleFlowSim.render(sim, layer); updateAbs(t); };
   $('typeCycle').onclick = () => { const bs = [...document.querySelectorAll('#typeSeg button')], i = bs.findIndex(x => x.classList.contains('on')); bs[(i + 1) % bs.length].click(); };
   $('ventCycle').onclick = () => document.querySelector('[data-vent]:not(.on)').click();
   $('flowCycle').onclick = () => { const bs = [...document.querySelectorAll('[data-flow]')].filter(b => !b.hidden), i = bs.findIndex(x => x.classList.contains('on')); bs[(i + 1) % bs.length].click(); };
