@@ -103,9 +103,10 @@
 | `src/sim_view.js`・`src/figures.js` | 粒を図に描く部分／ページに詰めた図を、表示するときに SVG へ戻す部分 |
 | `src/build.py`・`src/build_page.py` | `build.sh` の中身。全部の図を作る／1 つの言語のページにまとめる |
 | `src/page/` | ページの素材：見た目（`page.css`）、HTML（`top.html`・`bottom.html`）、操作（`page.js`）、部品の解説（`terms.js`）と画面の文（`text.js`）（日本語） |
-| `src/page_en.py`・`src/page_zh.py`・`src/page_tw.py` | ページの英語版・中国語（簡体字）版・中国語（繁体字・台湾）版の文（画面・部品の解説・場面の説明・使い方） |
+| `src/page_ja.py`・`src/page_en.py`・`src/page_zh.py`・`src/page_tw.py` | ページの日本語・英語・中国語（簡体字・繁体字）の文。HTML の文は `page/*.html` の `{{キー}}` に入り、キーが 4 言語でそろっていないとビルドが止まる。部品の解説・場面の説明・使い方は、日本語版だけ `src/page/` にある |
 | `tests/all.cjs` | `check.sh` の中身。下の検査をまとめて並行に動かす |
 | `tests/check.js`・`tests/golden.cjs` | 1 つの場面の粒の動きの点検／粒の動きが基準値（`tests/golden.json`）から変わっていないことの照合。動きを意図して変えたときだけ `node tests/golden.cjs --write` で作り直す |
+| `tests/words.cjs` | 4 言語のページで、文の項目の抜けや日本語の残りがないかの点検 |
 | `tools/text_list.py` | ページに出る解説文をすべて Markdown に書き出す |
 
 ## 模式図としての注意
@@ -245,9 +246,10 @@ For each scene, `check.sh` reports that no particle leaves its tube, that rewind
 | `src/sim_view.js`, `src/figures.js` | Draws the particles / restores the packed figures to SVG when a scene is first shown |
 | `src/build.py`, `src/build_page.py` | What `build.sh` runs: draws all the figures / combines them into the page for one language |
 | `src/page/` | Page sources: styles (`page.css`), HTML (`top.html`, `bottom.html`), interaction (`page.js`), and the Japanese part explanations (`terms.js`) and UI text (`text.js`) |
-| `src/page_en.py`, `src/page_zh.py`, `src/page_tw.py` | English, Simplified Chinese and Traditional Chinese (Taiwan) page text (controls, part explanations, scene narration, tour) |
+| `src/page_ja.py`, `src/page_en.py`, `src/page_zh.py`, `src/page_tw.py` | Page text in Japanese, English, Simplified and Traditional Chinese. HTML text goes into the `{{key}}` slots in `page/*.html`; the build stops if the keys differ between languages. The Japanese part explanations, scene narration and tour are in `src/page/` |
 | `tests/all.cjs` | What `check.sh` runs: all of the checks below, in parallel |
 | `tests/check.js`, `tests/golden.cjs` | Particle check for one scene / checks that the particle motion still matches the recorded baseline (`tests/golden.json`). Run `node tests/golden.cjs --write` only after changing the motion on purpose |
+| `tests/words.cjs` | For the pages in all four languages, checks for missing or untranslated page text |
 | `tools/text_list.py` | Writes all explanation text shown on a page to Markdown |
 
 ## Notes on the schematic
@@ -389,9 +391,10 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 | `src/sim_view.js`・`src/figures.js` | 把粒子画到图上／首次显示场景时把压缩在页面中的图还原为 SVG |
 | `src/build.py`・`src/build_page.py` | `build.sh` 的内容：生成全部的图／合成一种语言的页面 |
 | `src/page/` | 页面的素材：样式（`page.css`）、HTML（`top.html`・`bottom.html`）、操作（`page.js`）、部件说明（`terms.js`）和画面文字（`text.js`）（日文） |
-| `src/page_en.py`・`src/page_zh.py`・`src/page_tw.py` | 页面的英文版、中文（简体）版和中文（繁体・台湾）版文字（画面、部件说明、场景说明、使用说明） |
+| `src/page_ja.py`・`src/page_en.py`・`src/page_zh.py`・`src/page_tw.py` | 页面的日文、英文、中文（简体・繁体）文字。HTML 中的文字填入 `page/*.html` 的 `{{键}}` 处；四种语言的键不一致时生成会停止。部件说明、场景说明和使用说明的日文版在 `src/page/` 中 |
 | `tests/all.cjs` | `check.sh` 的内容：并行运行以下检查 |
 | `tests/check.js`・`tests/golden.cjs` | 检查一个场景的粒子运动／核对粒子运动与基准值（`tests/golden.json`）一致。只有在有意改变运动时才用 `node tests/golden.cjs --write` 重新生成 |
+| `tests/words.cjs` | 检查页面文字有无遗漏或残留日文 |
 | `tools/text_list.py` | 把页面上的全部说明文字输出为 Markdown |
 
 ## 示意图的注意事项
@@ -533,9 +536,10 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 | `src/sim_view.js`・`src/figures.js` | 把粒子畫到圖上／首次顯示情境時把壓縮在頁面中的圖還原為 SVG |
 | `src/build.py`・`src/build_page.py` | `build.sh` 的內容：產生全部的圖／合成一種語言的頁面 |
 | `src/page/` | 頁面的素材：樣式（`page.css`）、HTML（`top.html`・`bottom.html`）、操作（`page.js`）、部件說明（`terms.js`）與畫面文字（`text.js`）（日文） |
-| `src/page_en.py`・`src/page_zh.py`・`src/page_tw.py` | 頁面的英文版、中文（簡體）版與中文（繁體・臺灣）版文字（畫面、部件說明、情境說明、使用說明） |
+| `src/page_ja.py`・`src/page_en.py`・`src/page_zh.py`・`src/page_tw.py` | 頁面的日文、英文、中文（簡體・繁體）文字。HTML 中的文字填入 `page/*.html` 的 `{{鍵}}` 處；四種語言的鍵不一致時產生會停止。部件說明、情境說明與使用說明的日文版在 `src/page/` 中 |
 | `tests/all.cjs` | `check.sh` 的內容：平行執行以下檢查 |
 | `tests/check.js`・`tests/golden.cjs` | 檢查一個情境的粒子運動／核對粒子運動與基準值（`tests/golden.json`）一致。只有在刻意改變運動時才以 `node tests/golden.cjs --write` 重新產生 |
+| `tests/words.cjs` | 檢查頁面文字有無遺漏或殘留日文 |
 | `tools/text_list.py` | 把頁面上的全部說明文字輸出為 Markdown |
 
 ## 示意圖的注意事項

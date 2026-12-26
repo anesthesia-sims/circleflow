@@ -8,7 +8,8 @@
 ?type=（場面の名前）&t=秒 を付けて開くと、その時刻で止めた 1 コマになる（動画のコマ撮り用）。
 
 ページの素材は src/page/：page.js（操作）・page.css（見た目）・top.html と bottom.html（図の前と後の HTML）・
-terms.js（部品の解説）・text.js（画面の文）。文は日本語が元で、ほかの言語は page_<言語>.py が置き換える。"""
+terms.js（部品の解説）・text.js（画面の文）。HTML の文は {{キー}} で書き、page_<言語>.py の HTML から入れる。
+部品の解説と画面の文は日本語が元で、ほかの言語は page_<言語>.py が上書きする。@@名前@@ はこのファイルが作る部分。"""
 import importlib
 import json
 import re
@@ -24,7 +25,6 @@ from scenes import LANGS, SCENES, SITE
 SRC = Path(__file__).resolve().parent
 KINDS = list(dict.fromkeys(s.kind for s in SCENES))
 SCRIPTS = ["figures.js", "sim_common.js", "sim_view.js", *(f"sim_{k}.js" for k in KINDS)]   # この順に読み込む
-TITLE_JA = "CircleFlow：麻酔器と呼吸回路のガスの流れ"
 DOI = "https://doi.org/10.5281/zenodo.24050136"
 # Google Search Console の所有確認（URL プレフィックス https://anesthesia-sims.github.io/circleflow/。2026-11-08 著者が登録）
 GOOGLE_SITE_VERIFICATION = "-b0bVPpqGcbmjM_StmZRZlDOkRZqSF2LKK9xgnGD628"
@@ -67,17 +67,37 @@ def pack_figures(svgs):
             f'<script type="application/json" id="figRuns">{json.dumps(runs, separators=(",", ":"))}</script>')
 
 
-def translate(lang, top, bottom):
-    """日本語版の HTML の文を、page_<言語>.py の HTML_PAIRS で置き換える。日本語が残っていれば止める"""
-    pairs = importlib.import_module("page_" + lang).HTML_PAIRS
-    for a, b in pairs:
-        assert (top + bottom).count(a) == 1, a
-        top, bottom = top.replace(a, b), bottom.replace(a, b)
-    left = re.findall(r"[^\x00-\u2fff]+", re.sub(r"<svg.*?</svg>", "", top + bottom, flags=re.S))
-    # 中国語版は漢字が残っても日本語とは限らないので、かなだけを調べる（置き換え残しは HTML_PAIRS が日本語版と同じ組であることで防ぐ）
-    left = [t for t in left if re.search(r"[\u3040-\u9fff]" if lang == "en" else r"[\u3040-\u30fa\u30fc-\u30ff]", t)]
-    assert not left, f"{lang} 版に日本語が残っている：{left}"
-    return top, bottom
+def page_words(lang):
+    """page_<言語>.py を読む。HTML の文と比較表のキーが日本語版と違えば（訳し忘れ・消し忘れ）止める"""
+    words, ja = importlib.import_module("page_" + lang), importlib.import_module("page_ja")
+    for name in ("HTML", "TYPE_TABLE"):
+        ours, base = getattr(words, name), getattr(ja, name)
+        assert ours.keys() == base.keys(), (f"page_{lang}.py の {name} のキーが page_ja.py と違う："
+                                            f"足りない {sorted(base.keys() - ours.keys())}、余り {sorted(ours.keys() - base.keys())}")
+    assert all(len(row) == 1 + len(KINDS) for row in words.TYPE_TABLE.values()), f"page_{lang}.py の TYPE_TABLE の列の数"
+    # 中国語版は漢字があっても日本語とは限らないので、かなだけを調べる
+    foreign = {"ja": None, "en": r"[\u3040-\u9fff]"}.get(lang, r"[\u3040-\u30fa\u30fc-\u30ff]")
+    left = [k for k, v in (words.HTML | words.TYPE_TABLE).items() if foreign and re.search(foreign, "".join(v))]
+    assert not left, f"page_{lang}.py に日本語が残っている：{left}"
+    return words
+
+
+def type_table(words):
+    """「くわしく」の「方式の違い」の表"""
+    head = ["", *(words.HTML[k] for k in KINDS)]
+    rows = ["<tr>" + "".join(f"<{tag}>{cell}</{tag}>" for cell in row) + "</tr>"
+            for tag, row in [("th", head), *(("td", row) for row in words.TYPE_TABLE.values())]]
+    return "\n    ".join(rows)
+
+
+def fill_words(words, *parts):
+    """HTML の {{キー}} に文を入れる。HTML にじかに書いた文と、HTML で使っていないキーがあれば止める"""
+    slot = r"\{\{(\w+)\}\}"
+    used = set(re.findall(slot, "".join(parts)))
+    assert used == words.HTML.keys(), f"HTML とキーが合わない：文がない {sorted(used - words.HTML.keys())}、使っていない {sorted(words.HTML.keys() - used)}"
+    bare = re.findall(r"[\u3040-\u9fff]+", "".join(parts))
+    assert not bare, f"HTML に文がじかに書いてある：{bare}"
+    return [re.sub(slot, lambda m: words.HTML[m[1]], part) for part in parts]
 
 
 def lang_links(lang):
@@ -204,25 +224,24 @@ def build_page(lang, figures, version, token=""):
     data = pack_figures({k: svg for k, (svg, _) in figures.items()})
     geo_js = "window.SCENE_GEO = {" + ",\n".join(f'"{s.name}": {figures[s.name][1]}' for s in SCENES) + "};"
 
-    top, bottom = "\n" + read("page/top.html"), "\n" + read("page/bottom.html")
-    title, text_js, sim_text_js = TITLE_JA, "\n" + read("page/terms.js"), ""
+    words = page_words(lang)
+    top, bottom = fill_words(words, "\n" + read("page/top.html"), "\n" + read("page/bottom.html"))
+    text_js, sim_text_js = "\n" + read("page/terms.js"), ""
     if lang == "ja":
         text_js += "\n" + read("page/text.js")
     else:
-        top, bottom = translate(lang, top, bottom)
-        words = importlib.import_module("page_" + lang)
-        title, sim_text_js = words.TITLE, words.sim_text_js()
+        sim_text_js = words.sim_text_js()
         text_js += words.terms_js() + words.l_js()
     panel_html, panel_js, panel_css = panels(lang, geos)
     top = fill(top, LANGNOTE=lang_notice(lang), LANG=lang_links(lang))
-    bottom = fill(bottom, REFERENCE=panel_html, COUNTNOTE=L.count_note if token else "", VERSION=version)
+    bottom = fill(bottom, TYPETABLE=type_table(words), REFERENCE=panel_html, COUNTNOTE=L.count_note if token else "", VERSION=version)
     css = "\n" + read("page/page.css") + panel_css + (f"\nbody {{ font-family:{L.font}; }}\n" if L.font else "")
     sims = "".join(f"<script>\n{read(name)}\n</script>\n" for name in SCRIPTS)
     return f"""<!doctype html>
 <html lang="{L.html}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>
-{meta(lang, title, version)}
+<title>{words.TITLE}</title>
+{meta(lang, words.TITLE, version)}
 {EMBED}
 {version_check(lang, version)}
 {page_views(token)}<style>{css}</style></head>{top}{figs}{bottom}
