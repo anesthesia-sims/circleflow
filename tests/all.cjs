@@ -11,7 +11,7 @@ const scenes = sceneNames();
 if (scenes.length !== 17) { console.error(`場面が 17 そろっていない（${scenes.length}）。先に ./build.sh を実行する`); process.exit(1); }
 const jobs = [
   ...scenes.map(name => ['tests/check.js', name]),
-  ['tests/golden.cjs'], ['tests/model.cjs'], ['tools/blower_audit.cjs', '--inspiration'],
+  ['tests/release.cjs'], ['tests/golden.cjs'], ['tests/model.cjs'], ['tools/blower_audit.cjs', '--inspiration'],
   ['tests/reference.cjs'], ['tests/precision.cjs'], ['tests/mixing.cjs'], ['tests/outlet.cjs'],
 ];
 const run = ([file, ...args]) => new Promise(done =>

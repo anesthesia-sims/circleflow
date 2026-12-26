@@ -1,0 +1,29 @@
+# build.sh で作り直したページがコミットされたものと同じかを確かめ、check.sh とブラウザの検査を動かす
+name: check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: macos-latest      # 図の座標は sin・exp の末尾の桁まで書き出すので、ページを作っている環境（macOS）にそろえる
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.x" }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: ./build.sh
+      - name: コミットされたページと同じか
+        run: git diff --exit-code --stat
+      - run: ./check.sh
+  browser:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install chromium webkit
+      - run: node tests/browser.cjs

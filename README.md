@@ -50,7 +50,7 @@
 - スペースキー：再生／一時停止
 - ← →：0.1 秒ずつ送る
 - Esc：説明を閉じる／粒の追跡をやめる
-- `index.html?term=inspValve` のように開くと、その部品の説明を開いた状態になります（教科書やスライドから部品へ直接つなぐ用。名前は `src/page_terms.py` の `TERMS`）
+- `index.html?term=inspValve` のように開くと、その部品の説明を開いた状態になります（教科書やスライドから部品へ直接つなぐ用。名前は `src/page/terms.js` の `TERMS`）
 - `index.html?type=pistonMan&t=1.5` のように開くと、その場面・時刻で止めた 1 コマになります（動画や図のコマ撮り用）。場面の名前は `bellows`・`bellowsLow`・`bellowsMan`・`bellowsLowMan`・`piston`・`pistonLow`・`pistonMan`・`pistonLowMan`・`reflector`・`reflectorLow`・`reflectorShort`・`reflectorMan`・`reflectorLowMan`・`blower`・`blowerLow`・`blowerMan`・`blowerLowMan` です。
 
 親のページで受ける例（WordPress の「カスタム HTML」ブロックにそのまま貼れます）：
@@ -74,7 +74,7 @@
 ./check.sh    # 17 の場面の粒の動きを点検する（Node.js）
 ```
 
-版を上げるときは `VERSION` を直して作り直し、git のタグ（`v1.2.10` の形）を打ちます。4 言語の「更新記録」には、利用者にとっての主な変更をマイナーバージョンごとに 1 行でまとめます。リリース候補や修正版では同じ行を更新します。1.10.x では不具合の修正と説明の改善を行い、新しい学習機能やモデルの拡張は 1.11.0 で扱います。閲覧数を数えるための Cloudflare Web Analytics のトークンは `build.sh` に書いてあります（`CIRCLEFLOW_CF_TOKEN= ./build.sh` で計測なしに作れます。複製して公開するときは自分のトークンに替えるか空にしてください）。
+版を上げるときは `VERSION` を直して作り直し、git のタグ（`v1.2.10` の形）を打ちます。4 言語の「更新記録」には、利用者にとっての主な変更をマイナーバージョンごとに 1 行でまとめます。リリース候補や修正版では同じ行を更新します。1.10.x では不具合の修正と説明の改善を行い、新しい学習機能やモデルの拡張は 1.11.0 で扱います。閲覧数を数えるための Cloudflare Web Analytics のトークンは `src/build.py` に書いてあります（`CIRCLEFLOW_CF_TOKEN= ./build.sh` で計測なしに作れます。複製して公開するときは自分のトークンに替えるか空にしてください）。
 
 `check.sh` は場面ごとに、粒が管の外にはみ出していないこと、巻き戻しても同じ状態になること、1 回換気量（1 呼吸で肺胞へ入る粒の数）、吸収剤を使い切るまでの呼吸の数を表示します。 換気粒数、吸収剤の交換、APL 弁、4言語の経路も検査します。別途 Playwright（Chromium・WebKit）を使える環境では `node tests/browser.cjs` で画面を検査できます。
 
@@ -94,14 +94,18 @@
 
 | ファイル | 役割 |
 |---|---|
+| `src/scenes.py` | 場面（17）と言語（4）の一覧。場面や言語を足すときはここに書く |
 | `src/figure_bellows.py`・`src/figure_piston.py`・`src/figure_reflector.py`・`src/figure_blower.py` | ベローズ式（上昇式）／ピストン式／ボリュームリフレクタ式／ブロワ（タービン）式の図（SVG）と粒の経路データを作る（`low`：低流量、`short`：不足（リフレクタ式のみ）、`manual`：用手換気、`en`：英語、`zh`：中国語（簡体字）、`tw`：中国語（繁体字・台湾）） |
-| `src/palette.py`・`src/svg.py`・`src/parts.py`・`src/geometry.py` | 3 つの図で共通の、色、SVG の道具、部品（弁・バッグ・肺胞など）の描き方、折れ線の計算 |
+| `src/palette.py`・`src/svg.py`・`src/parts.py`・`src/geometry.py`・`src/breath.py` | 4 つの方式の図で共通の、色、SVG の道具、部品（弁・バッグ・肺胞など）の描き方、折れ線の計算、呼吸の式 |
+| `src/gas_supply.py`・`src/patient.py` | 4 つの方式の図で同じ部分：左半分のガス供給機構と気化器／回路内圧計・気管と肺胞・Y ピース・吸収装置 |
 | `src/labels_en.py`・`src/labels_zh.py`・`src/labels_tw.py` | 図の中の文字の英語版・中国語（簡体字）版・中国語（繁体字・台湾）版（日本語との対応表と、文字の大きさ・位置の調整） |
-| `src/sim_common.js`・`src/sim_bellows.js`・`src/sim_piston.js`・`src/sim_reflector.js`・`src/sim_blower.js` | 粒の動きのシミュレーション（ブラウザで動く）。共通部分と方式ごとの部分 |
-| `src/build_page.py` | 17 の場面を 1 つのページにまとめる（`--lang en` で英語版、`--lang zh` で中国語（簡体字）版、`--lang tw` で中国語（繁体字・台湾）版） |
-| `src/page_css.py`・`src/page_html.py`・`src/page_js.py`・`src/page_terms.py` | ページの見た目、HTML、操作の JavaScript、部品の解説と画面の文（日本語） |
+| `src/sim_common.js`・`src/sim_bellows.js`・`src/sim_piston.js`・`src/sim_reflector.js`・`src/sim_blower.js` | 粒の動きのシミュレーション（ブラウザで動く）。共通の土台 `SimBase` と、方式ごとの回路のつながり |
+| `src/sim_view.js`・`src/figures.js` | 粒を図に描く部分／ページに詰めた図を、表示するときに SVG へ戻す部分 |
+| `src/build.py`・`src/build_page.py` | `build.sh` の中身。全部の図を作る／1 つの言語のページにまとめる |
+| `src/page/` | ページの素材：見た目（`page.css`）、HTML（`top.html`・`bottom.html`）、操作（`page.js`）、部品の解説（`terms.js`）と画面の文（`text.js`）（日本語） |
 | `src/page_en.py`・`src/page_zh.py`・`src/page_tw.py` | ページの英語版・中国語（簡体字）版・中国語（繁体字・台湾）版の文（画面・部品の解説・場面の説明・使い方） |
-| `tests/check.js` | 1 つの場面の粒の動きの点検（`check.sh` が 17 の場面に対して回す） |
+| `tests/all.cjs` | `check.sh` の中身。下の検査をまとめて並行に動かす |
+| `tests/check.js`・`tests/golden.cjs` | 1 つの場面の粒の動きの点検／粒の動きが基準値（`tests/golden.json`）から変わっていないことの照合。動きを意図して変えたときだけ `node tests/golden.cjs --write` で作り直す |
 | `tools/text_list.py` | ページに出る解説文をすべて Markdown に書き出す |
 
 ## 模式図としての注意
@@ -115,7 +119,7 @@
 
 | 版 | 日付 | 主な変更 |
 |---|---|---|
-| 1.10 | 2026-12-15 | 「同じ時刻で比較」と「観察課題」を追加。ブロワ式では吸気中の循環を切り替え、経路別の粒数と15呼吸の集計を比較できます。再生中の粒と時刻表示の更新を減らし、描画を軽くしました。 |
+| 1.10 | 2026-12-26 | 「同じ時刻で比較」と「観察課題」を追加。ブロワ式では吸気中の循環を切り替え、経路別の粒数と15呼吸の集計を比較できます。再生中の粒と時刻表示の更新を減らし、描画を軽くしました。 ページの大きさを約 1/3 にして、開くまでの時間を短くしました。 |
 | 1.9 | 2026-11-08 | 中国語（繁体字・台湾）版を追加。 |
 | 1.8 | 2026-11-08 | 中国語（簡体字）版を追加。 |
 | 1.7 | 2026-11-05 | 平林剛先生の提案で、換気中の吸収剤交換と回路のガス不足を「見どころ」に追加。 |
@@ -202,7 +206,7 @@ For beginners, the screen shows only the figure and the controls; explanations a
 - **Embedding in another page**: use `<iframe src="https://anesthesia-sims.github.io/circleflow/en/" allowfullscreen>`. Inside an iframe the page reports its content height to the parent with `postMessage(['setHeight', heightInPx], '*')`; set the iframe height from that message and no inner scroll bar appears (the same convention as AnesSimulator on the University of Tokyo anesthesiology site; see the example below).
 - **On a phone**: in portrait the page starts with the right half of the figure (the breathing circuit); All / Gas supply / Circuit switch the view. Pinch to zoom and drag to move the figure. Turn the phone sideways for a larger figure, and use Full screen to hide the browser bars (also handy for projecting in class).
 - Space: play / pause; ← →: step 0.1 s; Esc: close an explanation or stop following a particle.
-- Open `en/index.html?term=inspValve` to start with that part's explanation open (for linking from textbooks or slides; the names are the keys of `TERMS` in `src/page_terms.py`).
+- Open `en/index.html?term=inspValve` to start with that part's explanation open (for linking from textbooks or slides; the names are the keys of `TERMS` in `src/page/terms.js`).
 - Open `en/index.html?type=pistonMan&t=1.5` to get a still frame of that scene at that time (for video or figure capture). Scene names: `bellows`, `bellowsLow`, `bellowsMan`, `bellowsLowMan`, `piston`, `pistonLow`, `pistonMan`, `pistonLowMan`, `reflector`, `reflectorLow`, `reflectorShort`, `reflectorMan`, `reflectorLowMan`, `blower`, `blowerLow`, `blowerMan`, `blowerLowMan`.
 
 Example for the parent page (paste as is into a WordPress Custom HTML block):
@@ -226,20 +230,24 @@ Python scripts draw the figures (SVG) and the particle paths; JavaScript compute
 ./check.sh    # checks the particle motion in all 17 scenes (Node.js)
 ```
 
-To release a new version, update `VERSION`, rebuild, and tag the commit (`v1.2.10`). In all four languages, summarize the main changes for users in one row per minor version. Update that row for release candidates and patches. Use 1.10.x for bug fixes and clearer explanations. Reserve new learning features and model extensions for 1.11.0. The Cloudflare Web Analytics token for counting page views is set in `build.sh` (run `CIRCLEFLOW_CF_TOKEN= ./build.sh` to build without it; if you publish a copy, use your own token or leave it empty).
+To release a new version, update `VERSION`, rebuild, and tag the commit (`v1.2.10`). In all four languages, summarize the main changes for users in one row per minor version. Update that row for release candidates and patches. Use 1.10.x for bug fixes and clearer explanations. Reserve new learning features and model extensions for 1.11.0. The Cloudflare Web Analytics token for counting page views is set in `src/build.py` (run `CIRCLEFLOW_CF_TOKEN= ./build.sh` to build without it; if you publish a copy, use your own token or leave it empty).
 
 For each scene, `check.sh` reports that no particle leaves its tube, that rewinding reproduces the same state, the tidal volume (particles entering the alveoli per breath), and the breath at which the absorbent is used up. The checks include tidal particle counts, absorbent replacement, APL motion and paths across languages. Run `node tests/browser.cjs` with Playwright, Chromium and WebKit for UI checks.
 
 | File | Purpose |
 |---|---|
+| `src/scenes.py` | The list of scenes (17) and languages (4). Add a scene or language here |
 | `src/figure_bellows.py`, `src/figure_piston.py`, `src/figure_reflector.py`, `src/figure_blower.py` | Draw the figure (SVG) and particle paths for each ventilator type, bellows (ascending) / piston / volume reflector / blower (`low`: low flow, `short`: too low (reflector only), `manual`: manual ventilation, `en`: English labels, `zh`: Simplified Chinese labels, `tw`: Traditional Chinese labels) |
-| `src/palette.py`, `src/svg.py`, `src/parts.py`, `src/geometry.py` | Shared by the three figures: colors, SVG helpers, part drawings (valves, bag, alveoli, …), polyline math |
+| `src/palette.py`, `src/svg.py`, `src/parts.py`, `src/geometry.py`, `src/breath.py` | Shared by the figures of all four types: colors, SVG helpers, part drawings (valves, bag, alveoli, …), polyline math, breathing equations |
+| `src/gas_supply.py`, `src/patient.py` | Areas that look the same in all four types: gas supply and vaporizers (left half) / pressure gauge, trachea and alveoli, Y-piece, absorber |
 | `src/labels_en.py`, `src/labels_zh.py`, `src/labels_tw.py` | English, Simplified Chinese and Traditional Chinese (Taiwan) labels for the figures (mapping from Japanese, with per-label size and position) |
-| `src/sim_common.js`, `src/sim_bellows.js`, `src/sim_piston.js`, `src/sim_reflector.js`, `src/sim_blower.js` | Particle simulation (runs in the browser): shared part and the four ventilator types |
-| `src/build_page.py` | Combines the 17 scenes into one page (`--lang en` for English, `--lang zh` for Simplified Chinese, `--lang tw` for Traditional Chinese) |
-| `src/page_css.py`, `src/page_html.py`, `src/page_js.py`, `src/page_terms.py` | Page styles, HTML, interaction script, and the Japanese explanations and UI text |
+| `src/sim_common.js`, `src/sim_bellows.js`, `src/sim_piston.js`, `src/sim_reflector.js`, `src/sim_blower.js` | Particle simulation (runs in the browser): the shared base class `SimBase` and how each type's circuit is connected |
+| `src/sim_view.js`, `src/figures.js` | Draws the particles / restores the packed figures to SVG when a scene is first shown |
+| `src/build.py`, `src/build_page.py` | What `build.sh` runs: draws all the figures / combines them into the page for one language |
+| `src/page/` | Page sources: styles (`page.css`), HTML (`top.html`, `bottom.html`), interaction (`page.js`), and the Japanese part explanations (`terms.js`) and UI text (`text.js`) |
 | `src/page_en.py`, `src/page_zh.py`, `src/page_tw.py` | English, Simplified Chinese and Traditional Chinese (Taiwan) page text (controls, part explanations, scene narration, tour) |
-| `tests/check.js` | Particle check for one scene (`check.sh` runs it for all 17) |
+| `tests/all.cjs` | What `check.sh` runs: all of the checks below, in parallel |
+| `tests/check.js`, `tests/golden.cjs` | Particle check for one scene / checks that the particle motion still matches the recorded baseline (`tests/golden.json`). Run `node tests/golden.cjs --write` only after changing the motion on purpose |
 | `tools/text_list.py` | Writes all explanation text shown on a page to Markdown |
 
 ## Notes on the schematic
@@ -253,7 +261,7 @@ For each scene, `check.sh` reports that no particle leaves its tube, that rewind
 
 | Version | Date | Highlights |
 |---|---|---|
-| 1.10 | 2026-12-15 | Added scene comparisons at the same time point, an exercise, and controls to toggle inspiratory circulation and compare route totals and 15-breath estimates in blower mode. Reduced redundant updates to particles and the time display during playback. |
+| 1.10 | 2026-12-26 | Added scene comparisons at the same time point, an exercise, and controls to toggle inspiratory circulation and compare route totals and 15-breath estimates in blower mode. Reduced redundant updates to particles and the time display during playback. Cut the page size to about one third so that it opens faster. |
 | 1.9 | 2026-11-08 | Added Traditional Chinese (Taiwan). |
 | 1.8 | 2026-11-08 | Added Simplified Chinese. |
 | 1.7 | 2026-11-05 | At Dr. Go Hirabayashi’s suggestion, added absorbent changes during ventilation and gas shortages in the circuit to Highlights. |
@@ -342,7 +350,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 - 空格键：播放／暂停
 - ← →：每次前进或后退 0.1 秒
 - Esc：关闭说明／停止追踪粒子
-- 用 `zh/index.html?term=inspValve` 这样的地址打开，会直接显示该部件的说明（用于从教科书或幻灯片直接链接到部件。名称为 `src/page_terms.py` 中 `TERMS` 的键）
+- 用 `zh/index.html?term=inspValve` 这样的地址打开，会直接显示该部件的说明（用于从教科书或幻灯片直接链接到部件。名称为 `src/page/terms.js` 中 `TERMS` 的键）
 - 用 `zh/index.html?type=pistonMan&t=1.5` 这样的地址打开，会显示该场景在该时刻的静止画面（用于视频或截取图片）。场景名称为 `bellows`・`bellowsLow`・`bellowsMan`・`bellowsLowMan`・`piston`・`pistonLow`・`pistonMan`・`pistonLowMan`・`reflector`・`reflectorLow`・`reflectorShort`・`reflectorMan`・`reflectorLowMan`・`blower`・`blowerLow`・`blowerMan`・`blowerLowMan`。
 
 父页面的接收示例（可直接粘贴到 WordPress 的“自定义 HTML”区块）：
@@ -366,20 +374,24 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 ./check.sh    # 检查 17 个场景的粒子运动（Node.js）
 ```
 
-发布新版本时，修改 `VERSION` 后重新生成，并打上 git 标签（`v1.2.10` 的形式）。四种语言的“更新记录”按次版本各用一行概括主要变化。候选版和修订版沿用同一行。1.10.x 用于修复问题和改进说明，1.11.0 用于新增学习功能和扩展模型。统计浏览量用的 Cloudflare Web Analytics 令牌写在 `build.sh` 中（用 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可生成不统计的版本；复制后公开时，请换成自己的令牌或留空）。
+发布新版本时，修改 `VERSION` 后重新生成，并打上 git 标签（`v1.2.10` 的形式）。四种语言的“更新记录”按次版本各用一行概括主要变化。候选版和修订版沿用同一行。1.10.x 用于修复问题和改进说明，1.11.0 用于新增学习功能和扩展模型。统计浏览量用的 Cloudflare Web Analytics 令牌写在 `src/build.py` 中（用 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可生成不统计的版本；复制后公开时，请换成自己的令牌或留空）。
 
 `check.sh` 对每个场景显示：粒子没有跑出管道、倒回后状态相同、潮气量（每次呼吸进入肺泡的粒子数）、吸收剂用尽前的呼吸次数。 另检查潮气量粒子数、吸收剂更换、APL 阀和四种语言的路径。可用 Playwright（Chromium、WebKit）运行 `node tests/browser.cjs` 检查界面。
 
 | 文件 | 作用 |
 |---|---|
+| `src/scenes.py` | 场景（17 个）和语言（4 种）的一览。增加场景或语言时写在这里 |
 | `src/figure_bellows.py`・`src/figure_piston.py`・`src/figure_reflector.py`・`src/figure_blower.py` | 生成风箱式（上升式）／活塞式／容量反射器式／鼓风机（涡轮）式的图（SVG）和粒子路径数据（`low`：低流量，`short`：不足（仅容量反射器式），`manual`：手动通气，`en`：英文，`zh`：简体中文，`tw`：繁体中文） |
-| `src/palette.py`・`src/svg.py`・`src/parts.py`・`src/geometry.py` | 各图共用的颜色、SVG 工具、部件（阀、储气囊、肺泡等）的画法、折线计算 |
+| `src/palette.py`・`src/svg.py`・`src/parts.py`・`src/geometry.py`・`src/breath.py` | 四种类型的图共用的颜色、SVG 工具、部件（阀、储气囊、肺泡等）的画法、折线计算、呼吸公式 |
+| `src/gas_supply.py`・`src/patient.py` | 四种类型的图中相同的部分：左半部的供气系统和蒸发器／回路压力表、气管和肺泡、Y 形接头、吸收罐 |
 | `src/labels_en.py`・`src/labels_zh.py`・`src/labels_tw.py` | 图中文字的英文版、中文（简体）版和中文（繁体・台湾）版（与日文的对照表，以及字号和位置的调整） |
-| `src/sim_common.js`・`src/sim_bellows.js`・`src/sim_piston.js`・`src/sim_reflector.js`・`src/sim_blower.js` | 粒子运动的模拟（在浏览器中运行）：共用部分和各类型部分 |
-| `src/build_page.py` | 把 17 个场景合成一个页面（`--lang en` 为英文版，`--lang zh` 为简体中文版，`--lang tw` 为繁体中文版） |
-| `src/page_css.py`・`src/page_html.py`・`src/page_js.py`・`src/page_terms.py` | 页面的样式、HTML、操作用 JavaScript、部件说明和画面文字（日文） |
+| `src/sim_common.js`・`src/sim_bellows.js`・`src/sim_piston.js`・`src/sim_reflector.js`・`src/sim_blower.js` | 粒子运动的模拟（在浏览器中运行）：共用的基类 `SimBase` 和各类型回路的连接方式 |
+| `src/sim_view.js`・`src/figures.js` | 把粒子画到图上／首次显示场景时把压缩在页面中的图还原为 SVG |
+| `src/build.py`・`src/build_page.py` | `build.sh` 的内容：生成全部的图／合成一种语言的页面 |
+| `src/page/` | 页面的素材：样式（`page.css`）、HTML（`top.html`・`bottom.html`）、操作（`page.js`）、部件说明（`terms.js`）和画面文字（`text.js`）（日文） |
 | `src/page_en.py`・`src/page_zh.py`・`src/page_tw.py` | 页面的英文版、中文（简体）版和中文（繁体・台湾）版文字（画面、部件说明、场景说明、使用说明） |
-| `tests/check.js` | 检查一个场景的粒子运动（`check.sh` 对 17 个场景运行） |
+| `tests/all.cjs` | `check.sh` 的内容：并行运行以下检查 |
+| `tests/check.js`・`tests/golden.cjs` | 检查一个场景的粒子运动／核对粒子运动与基准值（`tests/golden.json`）一致。只有在有意改变运动时才用 `node tests/golden.cjs --write` 重新生成 |
 | `tools/text_list.py` | 把页面上的全部说明文字输出为 Markdown |
 
 ## 示意图的注意事项
@@ -393,7 +405,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 | 版本 | 日期 | 主要变化 |
 |---|---|---|
-| 1.10 | 2026-12-15 | 新增“在同一时刻比较”和“观察练习”。鼓风机式可切换吸气时的循环，并查看各路径粒子数和前15次呼吸的比较表。减少播放时粒子和时间显示的重复更新，降低渲染开销。 |
+| 1.10 | 2026-12-26 | 新增“在同一时刻比较”和“观察练习”。鼓风机式可切换吸气时的循环，并查看各路径粒子数和前15次呼吸的比较表。减少播放时粒子和时间显示的重复更新，降低渲染开销。页面大小减到约三分之一，打开更快。 |
 | 1.9 | 2026-11-08 | 新增中文（繁体・台湾）版。 |
 | 1.8 | 2026-11-08 | 新增中文（简体）版。 |
 | 1.7 | 2026-11-05 | 根据平林刚医生的建议，在“看点”中加入通气期间更换吸收剂和回路气体不足的说明。 |
@@ -482,7 +494,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 - 空白鍵：播放／暫停
 - ← →：每次前進或後退 0.1 秒
 - Esc：關閉說明／停止追蹤粒子
-- 以 `zh-tw/index.html?term=inspValve` 這樣的網址開啟，會直接顯示該部件的說明（用於從教科書或投影片直接連結到部件。名稱為 `src/page_terms.py` 中 `TERMS` 的鍵）
+- 以 `zh-tw/index.html?term=inspValve` 這樣的網址開啟，會直接顯示該部件的說明（用於從教科書或投影片直接連結到部件。名稱為 `src/page/terms.js` 中 `TERMS` 的鍵）
 - 以 `zh-tw/index.html?type=pistonMan&t=1.5` 這樣的網址開啟，會顯示該情境在該時刻的靜止畫面（用於影片或擷取圖片）。情境名稱為 `bellows`・`bellowsLow`・`bellowsMan`・`bellowsLowMan`・`piston`・`pistonLow`・`pistonMan`・`pistonLowMan`・`reflector`・`reflectorLow`・`reflectorShort`・`reflectorMan`・`reflectorLowMan`・`blower`・`blowerLow`・`blowerMan`・`blowerLowMan`。
 
 父頁面的接收範例（可直接貼到 WordPress 的「自訂 HTML」區塊）：
@@ -506,20 +518,24 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 ./check.sh    # 檢查 17 個情境的粒子運動（Node.js）
 ```
 
-發布新版本時，修改 `VERSION` 後重新產生，並加上 git 標籤（`v1.2.10` 的形式）。四種語言的「更新紀錄」按次版本各用一列概述主要變更。候選版與修訂版沿用同一列。1.10.x 用於修正問題與改進說明，1.11.0 用於新增學習功能與擴充模型。統計瀏覽量用的 Cloudflare Web Analytics 權杖寫在 `build.sh` 中（以 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可產生不統計的版本；複製後公開時，請換成自己的權杖或留空）。
+發布新版本時，修改 `VERSION` 後重新產生，並加上 git 標籤（`v1.2.10` 的形式）。四種語言的「更新紀錄」按次版本各用一列概述主要變更。候選版與修訂版沿用同一列。1.10.x 用於修正問題與改進說明，1.11.0 用於新增學習功能與擴充模型。統計瀏覽量用的 Cloudflare Web Analytics 權杖寫在 `src/build.py` 中（以 `CIRCLEFLOW_CF_TOKEN= ./build.sh` 可產生不統計的版本；複製後公開時，請換成自己的權杖或留空）。
 
 `check.sh` 會對每個情境顯示：粒子沒有跑出管路、倒轉後狀態相同、潮氣容積（每次呼吸進入肺泡的粒子數）、吸收劑耗盡前的呼吸次數。 另檢查潮氣容積粒子數、吸收劑更換、APL 閥與四種語言的路徑。可用 Playwright（Chromium、WebKit）執行 `node tests/browser.cjs` 檢查介面。
 
 | 檔案 | 作用 |
 |---|---|
+| `src/scenes.py` | 情境（17 個）與語言（4 種）的一覽。增加情境或語言時寫在這裡 |
 | `src/figure_bellows.py`・`src/figure_piston.py`・`src/figure_reflector.py`・`src/figure_blower.py` | 產生風箱式（上升式）／活塞式／容積反射器式／鼓風機（渦輪）式的圖（SVG）與粒子路徑資料（`low`：低流量，`short`：不足（僅容積反射器式），`manual`：手動通氣，`en`：英文，`zh`：簡體中文，`tw`：繁體中文） |
-| `src/palette.py`・`src/svg.py`・`src/parts.py`・`src/geometry.py` | 各圖共用的顏色、SVG 工具、部件（閥、呼吸袋、肺泡等）的畫法、折線計算 |
+| `src/palette.py`・`src/svg.py`・`src/parts.py`・`src/geometry.py`・`src/breath.py` | 四種類型的圖共用的顏色、SVG 工具、部件（閥、呼吸袋、肺泡等）的畫法、折線計算、呼吸公式 |
+| `src/gas_supply.py`・`src/patient.py` | 四種類型的圖中相同的部分：左半部的供氣系統與蒸發器／迴路壓力表、氣管與肺泡、Y 形接頭、吸收罐 |
 | `src/labels_en.py`・`src/labels_zh.py`・`src/labels_tw.py` | 圖中文字的英文版、中文（簡體）版與中文（繁體・臺灣）版（與日文的對照表，以及字級與位置的調整） |
-| `src/sim_common.js`・`src/sim_bellows.js`・`src/sim_piston.js`・`src/sim_reflector.js`・`src/sim_blower.js` | 粒子運動的模擬（在瀏覽器中執行）：共用部分與各類型部分 |
-| `src/build_page.py` | 把 17 個情境合成一個頁面（`--lang en` 為英文版，`--lang zh` 為簡體中文版，`--lang tw` 為繁體中文版） |
-| `src/page_css.py`・`src/page_html.py`・`src/page_js.py`・`src/page_terms.py` | 頁面的樣式、HTML、操作用 JavaScript、部件說明與畫面文字（日文） |
+| `src/sim_common.js`・`src/sim_bellows.js`・`src/sim_piston.js`・`src/sim_reflector.js`・`src/sim_blower.js` | 粒子運動的模擬（在瀏覽器中執行）：共用的基底類別 `SimBase` 與各類型迴路的連接方式 |
+| `src/sim_view.js`・`src/figures.js` | 把粒子畫到圖上／首次顯示情境時把壓縮在頁面中的圖還原為 SVG |
+| `src/build.py`・`src/build_page.py` | `build.sh` 的內容：產生全部的圖／合成一種語言的頁面 |
+| `src/page/` | 頁面的素材：樣式（`page.css`）、HTML（`top.html`・`bottom.html`）、操作（`page.js`）、部件說明（`terms.js`）與畫面文字（`text.js`）（日文） |
 | `src/page_en.py`・`src/page_zh.py`・`src/page_tw.py` | 頁面的英文版、中文（簡體）版與中文（繁體・臺灣）版文字（畫面、部件說明、情境說明、使用說明） |
-| `tests/check.js` | 檢查一個情境的粒子運動（`check.sh` 對 17 個情境執行） |
+| `tests/all.cjs` | `check.sh` 的內容：平行執行以下檢查 |
+| `tests/check.js`・`tests/golden.cjs` | 檢查一個情境的粒子運動／核對粒子運動與基準值（`tests/golden.json`）一致。只有在刻意改變運動時才以 `node tests/golden.cjs --write` 重新產生 |
 | `tools/text_list.py` | 把頁面上的全部說明文字輸出為 Markdown |
 
 ## 示意圖的注意事項
@@ -533,7 +549,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 
 | 版本 | 日期 | 主要變更 |
 |---|---|---|
-| 1.10 | 2026-12-15 | 新增「在同一時刻比較」與「觀察練習」。鼓風機式可切換吸氣時的循環，並查看各路徑粒子數與前15次呼吸的比較表。減少播放時粒子和時間顯示的重複更新，降低繪製負擔。 |
+| 1.10 | 2026-12-26 | 新增「在同一時刻比較」與「觀察練習」。鼓風機式可切換吸氣時的循環，並查看各路徑粒子數與前15次呼吸的比較表。減少播放時粒子和時間顯示的重複更新，降低繪製負擔。頁面大小減到約三分之一，開啟更快。 |
 | 1.9 | 2026-11-08 | 新增中文（繁體・臺灣）版。 |
 | 1.8 | 2026-11-08 | 新增中文（簡體）版。 |
 | 1.7 | 2026-11-05 | 依平林剛醫師的建議，在「重點」中加入通氣期間更換吸收劑與迴路氣體不足的說明。 |
