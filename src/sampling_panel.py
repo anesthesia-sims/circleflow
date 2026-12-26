@@ -52,7 +52,7 @@ CSS = """
 }
 """
 
-def panel(lang):
+def panel(lang, geos):
     refined, explanation, exercise, title, high, low, mode, off, on, delta, trace, fluid, caption, spread, note = map(escape,TEXT[lang])
     with (Path(__file__).resolve().parents[1]/'docs/sampling.csv').open(encoding='utf8') as f:
         data={(r['scene'],int(r['insp']),int(r['seed'])):r for r in csv.DictReader(f)
@@ -77,4 +77,4 @@ def panel(lang):
 <tbody>{row(refined,256)}{row(fluid,0)}{row(trace,None)}</tbody></table>
 <div class="sampleSpan">{spread} <b>{min(values):+d} – {max(values):+d}</b></div>"""
     return f"""<details class="cf-ref" id="sampleBox"><summary>{title}</summary>
-<p>{caption}</p><p>{explanation}</p>{table('blower',high)}{table('blowerLow',low)}<p class="sampleTask">{exercise}</p><p>{note}</p></details>"""
+<p>{caption}</p><p>{explanation}</p>{table('blower',high)}{table('blowerLow',low)}<p class="sampleTask">{exercise}</p><p>{note}</p></details>""", ""

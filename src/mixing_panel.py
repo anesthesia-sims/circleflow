@@ -93,13 +93,12 @@ JS = """
 })();
 """
 
-def panel(lang, scenes=None):
+def panel(lang, geos):
     records = json.loads(Path(__file__).with_name('blower_mixing.json').read_text(encoding='utf-8'))
     for name, record in records.items():
         expected = record.pop('parameters')
-        if scenes is not None:
-            geo = json.loads(scenes[name][1])
-            assert all(geo[k] == v for k, v in expected.items()) and not geo.get('inspCirc'), 'Update blower_mixing.json'
+        geo = geos[name]
+        assert all(geo[k] == v for k, v in expected.items()) and not geo.get('inspCirc'), 'Update blower_mixing.json'
     (title, intro, flow, high, low, warm, mode, full, partial, none, volume, load, vent, stock,
      curve, cap, rate, sec, line, spread, tip, note) = map(escape, TEXT[lang])
     markup = f"""<details class="cf-ref" id="mixBox">

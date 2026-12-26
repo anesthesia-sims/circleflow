@@ -80,13 +80,12 @@ JS = """
 })();
 """
 
-def panel(lang, scenes=None):
+def panel(lang, geos):
     records = json.loads(Path(__file__).with_name('blower_reference.json').read_text(encoding='utf-8'))
     for name, record in records.items():
         expected = record.pop('parameters')
-        if scenes is not None:
-            geo = json.loads(scenes[name][1])
-            assert all(geo[k] == v for k, v in expected.items()) and not geo.get('inspCirc'), 'Update blower_reference.json'
+        geo = geos[name]
+        assert all(geo[k] == v for k, v in expected.items()) and not geo.get('inspCirc'), 'Update blower_reference.json'
     title, intro, fg, low, high, unit, pulse, fine, ref, spread, hint, note = map(escape, TEXT[lang])
     options=''.join(f'<option{" selected" if k=="256" else ""}>{k}</option>' for k in records['blower']['ranges'])
     def row(key, name):

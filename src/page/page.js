@@ -1,9 +1,3 @@
-# SPDX-License-Identifier: MIT
-# CircleFlow © 2026 Masaaki Asamoto（朝元雅明）
-"""操作ページの JavaScript：場面の切り替え、粒の描画（sim_*.js を呼ぶ）、部品の解説（拡大）、時刻のバー、
-使い方のツアー。文は L（page_terms.py・page_en.py）から取る"""
-
-MAIN_JS = r"""
 (() => {
   const CYC = 6.0, NS = 'http://www.w3.org/2000/svg';
   const PHASES = L.phases;
@@ -812,7 +806,7 @@ MAIN_JS = r"""
   });
   // ---------- 上の帯（題名・言語・使い方など）が入りきらないとき、段階的に短くする（2026-11-08） ----------
   // 幅 800 px の iframe（東大麻酔科の WordPress）で右端の「くわしく」「全画面」が切れていた。必要な幅は言語とフォントで変わるので、
-  // 決まった幅で切り替えず、帯に入りきるかを測って s1〜s5 を順に足す（中身は page_css.py）。帯の幅が変わったときだけ測り直す
+  // 決まった幅で切り替えず、帯に入りきるかを測って s1〜s5 を順に足す（中身は page.css）。帯の幅が変わったときだけ測り直す
   {
     const head = document.querySelector('header.top'), steps = ['s1', 's2', 's3', 's4', 's5'];
     let lastW = -1;
@@ -928,4 +922,3 @@ MAIN_JS = r"""
     }
   }
 })();
-"""

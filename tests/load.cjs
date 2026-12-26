@@ -11,9 +11,9 @@ function loadSims(dir = root) {
   for (const k of ['common', ...KINDS]) require(path.join(dir, 'src', 'sim_' + k + '.js'));
 }
 const readGeo = (name, lang = 'ja', dir = root) => JSON.parse(fs.readFileSync(path.join(dir, 'build', lang, name + '.json'), 'utf8'));
-const kindOf = name => name.match(/^[a-z]+/)[0];
+// 場面の一覧は src/scenes.py から build.py が書き出したもの：[名前, 方式]
+const scenes = () => new Map(JSON.parse(fs.readFileSync(path.join(root, 'build', 'scenes.json'), 'utf8')));
+const sceneNames = () => [...scenes().keys()];
 const makeSim = (name, geo = readGeo(name), seed = 7) =>
-  new { bellows: window.BellowsSim, piston: window.PistonSim, reflector: window.ReflectorSim, blower: window.BlowerSim }[kindOf(name)](geo, seed);
-const sceneNames = () => KINDS.flatMap(k => ['', 'Low', 'Short', 'Man', 'LowMan'].map(s => k + s))
-  .filter(n => fs.existsSync(path.join(root, 'build', 'ja', n + '.json')));
-module.exports = { root, KINDS, loadSims, readGeo, kindOf, makeSim, sceneNames };
+  new { bellows: window.BellowsSim, piston: window.PistonSim, reflector: window.ReflectorSim, blower: window.BlowerSim }[scenes().get(name)](geo, seed);
+module.exports = { root, KINDS, loadSims, readGeo, makeSim, sceneNames };

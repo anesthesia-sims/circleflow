@@ -87,7 +87,7 @@ def read_rows(filename):
                 if r['hz']=='1920' and r['warm']=='6'}
     return [[float(data[scene,i/2][k]) for scene in ('blower','blowerLow')
              for k in ('load','ventLoad','stockDelta')] for i in range(11)]
-def panel(lang):
+def panel(lang, geos):
     rows = [a+b for a,b in zip(read_rows('outlet.csv'),read_rows('inspiration.csv'))]
     base, both, expl = map(escape, INSPIRATION[lang])
     (title,intro,tip,left,right,branch,volume,flow,load,vent,net,high,low,hint,note,link) = map(escape,TEXT[lang])
