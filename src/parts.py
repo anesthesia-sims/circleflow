@@ -140,7 +140,7 @@ def breathing_bag(bp, sy, fill, scales=None, keys=None):
 def squeeze_mark(bp, sy, gate):
     """用手換気の吸気：バッグを手で押す印（上から押す矢印と「手で押す」）。gate は表示する時間のグループの開始タグ"""
     add(gate)
-    text("手で押す", bp - 44, sy - 64, 14, "middle", 700)
+    text("bagSqueeze", bp - 44, sy - 64, 14, "middle", 700)
     add(f'<line x1="{bp-44}" y1="{sy-60}" x2="{bp-44}" y2="{sy-46}" stroke="{K}" stroke-width="2.5"/>')
     arrow(bp - 44, sy - 47, 90, K, 12)
     add("</g>")

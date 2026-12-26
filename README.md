@@ -98,7 +98,7 @@
 | `src/figure_bellows.py`・`src/figure_piston.py`・`src/figure_reflector.py`・`src/figure_blower.py` | ベローズ式（上昇式）／ピストン式／ボリュームリフレクタ式／ブロワ（タービン）式の図（SVG）と粒の経路データを作る（`low`：低流量、`short`：不足（リフレクタ式のみ）、`manual`：用手換気、`en`：英語、`zh`：中国語（簡体字）、`tw`：中国語（繁体字・台湾）） |
 | `src/palette.py`・`src/svg.py`・`src/parts.py`・`src/geometry.py`・`src/breath.py` | 4 つの方式の図で共通の、色、SVG の道具、部品（弁・バッグ・肺胞など）の描き方、折れ線の計算、呼吸の式 |
 | `src/gas_supply.py`・`src/patient.py` | 4 つの方式の図で同じ部分：左半分のガス供給機構と気化器／回路内圧計・気管と肺胞・Y ピース・吸収装置 |
-| `src/labels_en.py`・`src/labels_zh.py`・`src/labels_tw.py` | 図の中の文字の英語版・中国語（簡体字）版・中国語（繁体字・台湾）版（日本語との対応表と、文字の大きさ・位置の調整） |
+| `src/labels_ja.py`・`src/labels_en.py`・`src/labels_zh.py`・`src/labels_tw.py`・`src/labels.py` | 図の中の文字の日本語・英語・中国語（簡体字・繁体字）。4 言語で同じキーを使い、文字の大きさと位置も言語ごとに調整する。`labels.py` がキーで引き、過不足があるとビルドを止める |
 | `src/sim_common.js`・`src/sim_bellows.js`・`src/sim_piston.js`・`src/sim_reflector.js`・`src/sim_blower.js` | 粒の動きのシミュレーション（ブラウザで動く）。共通の土台 `SimBase` と、方式ごとの回路のつながり |
 | `src/sim_view.js`・`src/figures.js` | 粒を図に描く部分／ページに詰めた図を、表示するときに SVG へ戻す部分 |
 | `src/build.py`・`src/build_page.py` | `build.sh` の中身。全部の図を作る／1 つの言語のページにまとめる |
@@ -241,7 +241,7 @@ For each scene, `check.sh` reports that no particle leaves its tube, that rewind
 | `src/figure_bellows.py`, `src/figure_piston.py`, `src/figure_reflector.py`, `src/figure_blower.py` | Draw the figure (SVG) and particle paths for each ventilator type, bellows (ascending) / piston / volume reflector / blower (`low`: low flow, `short`: too low (reflector only), `manual`: manual ventilation, `en`: English labels, `zh`: Simplified Chinese labels, `tw`: Traditional Chinese labels) |
 | `src/palette.py`, `src/svg.py`, `src/parts.py`, `src/geometry.py`, `src/breath.py` | Shared by the figures of all four types: colors, SVG helpers, part drawings (valves, bag, alveoli, …), polyline math, breathing equations |
 | `src/gas_supply.py`, `src/patient.py` | Areas that look the same in all four types: gas supply and vaporizers (left half) / pressure gauge, trachea and alveoli, Y-piece, absorber |
-| `src/labels_en.py`, `src/labels_zh.py`, `src/labels_tw.py` | English, Simplified Chinese and Traditional Chinese (Taiwan) labels for the figures (mapping from Japanese, with per-label size and position) |
+| `src/labels_ja.py`, `src/labels_en.py`, `src/labels_zh.py`, `src/labels_tw.py`, `src/labels.py` | Figure labels in Japanese, English, Simplified and Traditional Chinese, under the same keys, with per-language size and position. `labels.py` looks them up by key and stops the build if the keys differ |
 | `src/sim_common.js`, `src/sim_bellows.js`, `src/sim_piston.js`, `src/sim_reflector.js`, `src/sim_blower.js` | Particle simulation (runs in the browser): the shared base class `SimBase` and how each type's circuit is connected |
 | `src/sim_view.js`, `src/figures.js` | Draws the particles / restores the packed figures to SVG when a scene is first shown |
 | `src/build.py`, `src/build_page.py` | What `build.sh` runs: draws all the figures / combines them into the page for one language |
@@ -386,7 +386,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 | `src/figure_bellows.py`・`src/figure_piston.py`・`src/figure_reflector.py`・`src/figure_blower.py` | 生成风箱式（上升式）／活塞式／容量反射器式／鼓风机（涡轮）式的图（SVG）和粒子路径数据（`low`：低流量，`short`：不足（仅容量反射器式），`manual`：手动通气，`en`：英文，`zh`：简体中文，`tw`：繁体中文） |
 | `src/palette.py`・`src/svg.py`・`src/parts.py`・`src/geometry.py`・`src/breath.py` | 四种类型的图共用的颜色、SVG 工具、部件（阀、储气囊、肺泡等）的画法、折线计算、呼吸公式 |
 | `src/gas_supply.py`・`src/patient.py` | 四种类型的图中相同的部分：左半部的供气系统和蒸发器／回路压力表、气管和肺泡、Y 形接头、吸收罐 |
-| `src/labels_en.py`・`src/labels_zh.py`・`src/labels_tw.py` | 图中文字的英文版、中文（简体）版和中文（繁体・台湾）版（与日文的对照表，以及字号和位置的调整） |
+| `src/labels_ja.py`・`src/labels_en.py`・`src/labels_zh.py`・`src/labels_tw.py`・`src/labels.py` | 图中的日文、英文、中文（简体・繁体）文字。四种语言使用相同的键，字号和位置也按语言调整。`labels.py` 按键查找，键不一致时停止生成 |
 | `src/sim_common.js`・`src/sim_bellows.js`・`src/sim_piston.js`・`src/sim_reflector.js`・`src/sim_blower.js` | 粒子运动的模拟（在浏览器中运行）：共用的基类 `SimBase` 和各类型回路的连接方式 |
 | `src/sim_view.js`・`src/figures.js` | 把粒子画到图上／首次显示场景时把压缩在页面中的图还原为 SVG |
 | `src/build.py`・`src/build_page.py` | `build.sh` 的内容：生成全部的图／合成一种语言的页面 |
@@ -531,7 +531,7 @@ If you notice a mistake, please report it on [GitHub Issues](https://github.com/
 | `src/figure_bellows.py`・`src/figure_piston.py`・`src/figure_reflector.py`・`src/figure_blower.py` | 產生風箱式（上升式）／活塞式／容積反射器式／鼓風機（渦輪）式的圖（SVG）與粒子路徑資料（`low`：低流量，`short`：不足（僅容積反射器式），`manual`：手動通氣，`en`：英文，`zh`：簡體中文，`tw`：繁體中文） |
 | `src/palette.py`・`src/svg.py`・`src/parts.py`・`src/geometry.py`・`src/breath.py` | 四種類型的圖共用的顏色、SVG 工具、部件（閥、呼吸袋、肺泡等）的畫法、折線計算、呼吸公式 |
 | `src/gas_supply.py`・`src/patient.py` | 四種類型的圖中相同的部分：左半部的供氣系統與蒸發器／迴路壓力表、氣管與肺泡、Y 形接頭、吸收罐 |
-| `src/labels_en.py`・`src/labels_zh.py`・`src/labels_tw.py` | 圖中文字的英文版、中文（簡體）版與中文（繁體・臺灣）版（與日文的對照表，以及字級與位置的調整） |
+| `src/labels_ja.py`・`src/labels_en.py`・`src/labels_zh.py`・`src/labels_tw.py`・`src/labels.py` | 圖中的日文、英文、中文（簡體・繁體）文字。四種語言使用相同的鍵，字級與位置也依語言調整。`labels.py` 依鍵查找，鍵不一致時停止產生 |
 | `src/sim_common.js`・`src/sim_bellows.js`・`src/sim_piston.js`・`src/sim_reflector.js`・`src/sim_blower.js` | 粒子運動的模擬（在瀏覽器中執行）：共用的基底類別 `SimBase` 與各類型迴路的連接方式 |
 | `src/sim_view.js`・`src/figures.js` | 把粒子畫到圖上／首次顯示情境時把壓縮在頁面中的圖還原為 SVG |
 | `src/build.py`・`src/build_page.py` | `build.sh` 的內容：產生全部的圖／合成一種語言的頁面 |

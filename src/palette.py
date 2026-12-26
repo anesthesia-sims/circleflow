@@ -24,7 +24,7 @@ INSP_FILL = "#ffffff"    # 管の内腔（吸気側）
 INSP_C = "#ffffff"
 C_CO2_DOT = "#e8590c"    # CO2 を含むガスの粒（sim_common.js の C_CO2 と同じ）
 ABS_USED_C = "#8f6fd0"   # 使い切った吸収剤（エチルバイオレット系の指示薬の紫）
-PIPE_NAME = {"O₂": "緑", "N₂O": "青", "Air": "黄"}   # 配管端末器の帯に書く色名（2 色刷りでも識別できる）
+PIPE_NAME = {"O₂": "bandO2", "N₂O": "bandN2O", "Air": "bandAir"}   # 配管端末器の帯に書く色名のキー（文字は labels_*.py。2 色刷りでも識別できる）
 
 
 def by_mode(mode):

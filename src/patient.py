@@ -7,7 +7,7 @@ import math
 from breath import T_EXH, lung_scale
 from palette import B, B_TINT2, GLASS, GLASS_SHADE, INSP_C, K, METAL, by_mode
 from parts import alveoli_path, bronchus, collar
-from svg import CYC, TI, add, rect, text
+from svg import CYC, TI, add, literal, rect
 
 ABS_ROWS, ABS_PITCH = 9, 12.6                       # 吸収剤の層の数と、層の高さ（px）
 
@@ -27,7 +27,7 @@ def pressure_gauge(gx, gy, p_keys):
     add(f'<circle cx="{gx}" cy="{gy}" r="3" fill="{K}"/>')
     for pv, lab in ((0, "0"), (15, "15"), (30, "30")):
         a = math.radians(ang(pv))
-        text(lab, gx + 10.5 * math.cos(a), gy + 10.5 * math.sin(a) + 3, 7.5, "middle", color="#333", halo=False)
+        literal(lab, gx + 10.5 * math.cos(a), gy + 10.5 * math.sin(a) + 3, 7.5, "middle", color="#333", halo=False)
 
 
 def airway(yp, tr_x, hil, lobes, lobe, vt, mode):

@@ -32,7 +32,7 @@ W, H = 1340, 860           # ピストン式と同じ
 _FLAGS = set(sys.argv[4:])
 LOW_FLOW = "low" in _FLAGS
 MANUAL = "manual" in _FLAGS               # 用手換気の場面（ブロワは低速で回り、呼吸バッグを手で押して換気する）
-LANG = "en" if "en" in _FLAGS else "zh" if "zh" in _FLAGS else "tw" if "tw" in _FLAGS else "ja"       # en：図の中の文字を英語にする（labels_en.py）
+LANG = "en" if "en" in _FLAGS else "zh" if "zh" in _FLAGS else "tw" if "tw" in _FLAGS else "ja"       # 図の中の文字の言語（labels_*.py）
 svg.configure(LANG, "w")                    # w：英語の文字の表で、ピストン式（p）の調整を引き継ぐ
 FG_RATE = 0.5 if LOW_FLOW else 2.0     # 新鮮ガス（粒/秒）。ほかの方式と同じ値。ガスミキサーは一定に流す
 VT_P = 13                  # 患者に入る量（粒）。デカップリング弁がないので吸気中の新鮮ガスも患者へ届くが、実機は流量センサーで換気量を一定に
@@ -96,7 +96,7 @@ gas_supply.o2_flush(MODE)
 # ブロワの回転を決める。点線は制御の信号（リフレクタ式の図と同じ描き方）。気化器は従来型（ダイヤル）なので制御の線はつながない
 CTRL = (84, 78)
 rect(CTRL[0] - 40, CTRL[1] - 15, 80, 30, fill=METAL, rx=4)
-text("制御部", CTRL[0], CTRL[1] + 6, 15, "middle", 700)
+text("controller", CTRL[0], CTRL[1] + 6, 15, "middle", 700)
 BUS_Y = 108
 dashed([(CTRL[0], CTRL[1] + 15), (CTRL[0], BUS_Y), (GASES[-1][1] + 20, BUS_Y)])
 for _, _x in GASES:
@@ -125,8 +125,8 @@ GX, GY = 988, 78
 pipe([(GX, MAN_Y), (GX, GY + 18)], inner=INSP, w=9)
 P_KEYS = [(0.0, 0.5), (0.12, 6.0), (TI, 16.0), (TI + 0.12, 3.0), (3.0, 1.0), (3.6, 0.5), (CYC, 0.5)]
 pressure_gauge(GX, GY, P_KEYS)
-text("回路内圧計", GX, GY - 28, 13, "middle", color="#333")
-text("cmH₂O", GX, GY - 42, 10, "middle", color="#555")
+text("gauge", GX, GY - 28, 13, "middle", color="#333")
+text("gaugeUnit", GX, GY - 42, 10, "middle", color="#555")
 
 
 IP = (IV_X + 32 + 16, MAN_Y)
@@ -153,12 +153,11 @@ LOBES = (TR_X - 19, TR_X + 19)
 LOBE_W, LOBE_T, LOBE_B = 30, HIL[1] + 24, HIL[1] + 130
 LOBE = (LOBE_W, LOBE_T, LOBE_B)
 airway(YP, TR_X, HIL, LOBES, LOBE, VT_P, MODE)
-text("患者", TR_X, YY - 20, 15, "middle", 700)
-text("気管", TR_X + 10, YY + 52, 12, color="#333")
-text("（死腔）", TR_X + 4, YY + 68, 11, color="#333")
-if LANG == "en":                                  # 英語は 1 行では図の枠の点線にかかるので、(dead と space) の 2 行に分ける
-    text("space)", TR_X + 10, YY + 75, 9, color="#333")
-text("肺胞", TR_X, LOBE_B + 22, 13, "middle", color="#333")   # 2026-11-02：輪郭の袋のふくらみの分 4 px 下げた
+text("patient", TR_X, YY - 20, 15, "middle", 700)
+text("trachea", TR_X + 10, YY + 52, 12, color="#333")
+text("deadSpace", TR_X + 4, YY + 68, 11, color="#333")
+text("deadSpace2", TR_X + 10, YY + 75, 9, color="#333")   # 英語は 1 行では図の枠の点線にかかるので、(dead と space) の 2 行に分ける（ほかの言語では空）
+text("alveoli", TR_X, LOBE_B + 22, 13, "middle", color="#333")   # 2026-11-02：輪郭の袋のふくらみの分 4 px 下げた
 y_piece((YX, YY), YI, YE, YP, _ui, _ue)
 # 吸気弁：人工呼吸では呼気中も循環流で少し開いている（1.6.1）。1.7.6 で、呼気中の持ち上がりを粒（直径 約 7 px）がちょうど
 # くぐれる高さ（8 px）にし、吸気中はほかの弁より大きく（12 px）開くようにした。以前は呼気中 3 px で、粒が弁板を突き抜けて見え、
@@ -172,7 +171,7 @@ one_way_valve(EV_X, EXP_Y, -1, EXP, open_win=(TI, CYC))
 # 用手換気では圧制御を行わない通路として示す。呼気弁が吸気中の逆流を防ぐ。
 one_way_valve(PV_X, EXP_Y, -1, EXP, open_win=(TI, CYC), spring=not MANUAL, rest=-VD_LIFT if MANUAL else 0)
 add('</g>')
-text("PEEP/Pmax弁", PV_X, EXP_Y + 44, 15, "middle", 700, color="#333")
+text("peep", PV_X, EXP_Y + 44, 15, "middle", 700, color="#333")
 # ブロワ（ラジアルファン。1.6.0）：吸気側の管の途中に置いた小さなファン。金属の筐体（断面は円）の中で、軸に付いた羽根（青＝動く部品）が
 # 高速で回って流れと圧を作る。ガスは左（吸収装置側）から入り、筐体の中を回って右（吸気弁側）へ出る。人工呼吸では吸気中に速く回り、
 # 呼気中はゆっくり回る。用手換気も低速回転で示す（Perseus A500 Product Trainer, Manual ventilation）。
@@ -205,15 +204,15 @@ AV_Y = 255
 pipe([(AX, AV_Y), (AX + 28, AV_Y)], inner=INSP, w=8)
 check_valve(AX + 40, AV_Y, rot=-90)          # 右の外気側から左の管へだけ通す
 arrow(AX + 64, AV_Y, 180, K, 10)
-text("外気取り込み弁", AX + 70, AV_Y - 2, 14, color="#333")
-text("（陰圧防止）", AX + 70, AV_Y + 16, 13, color="#333")
-text("ブロワ", BLX, MAN_Y + BL_R + 54, 16, "middle", 700)
-text("（ファン）", BLX, MAN_Y + BL_R + 72, 13, "middle", color="#333")
+text("ambient", AX + 70, AV_Y - 2, 14, color="#333")
+text("ambientNote", AX + 70, AV_Y + 16, 13, color="#333")
+text("blower", BLX, MAN_Y + BL_R + 54, 16, "middle", 700)
+text("blowerFan", BLX, MAN_Y + BL_R + 72, 13, "middle", color="#333")
 if MANUAL:   # 用手換気の低速回転の注記。操作ページでは隠して解説に回す（class="svgnote"。コマ撮りでは出す）
     add('<g class="svgnote">')
-    text("（低速回転）", BLX + 44, MAN_Y + BL_R + 54, 13, color="#666")
+    text("blowerSlow", BLX + 44, MAN_Y + BL_R + 54, 13, color="#666")
     add('</g>')
-text("新鮮ガス", (720 + FGX) / 2, FG_TOP - 10, 13, "middle", color="#333")
+text("freshGas", (720 + FGX) / 2, FG_TOP - 10, 13, "middle", color="#333")
 absorber(AX, CT, CB)
 # 呼吸バッグ（人工呼吸中もリザーバーとして回路に残る）と APL 弁
 pipe([(SX, EXP_Y), (SX, SY), (782, SY)], inner=EXP)
@@ -256,8 +255,8 @@ for _sx in (BYP_X - 9, BYP_X + 3.5):
 add(f'<line x1="{BYP_X}" y1="{SY+20+BYP_DZ}" x2="{BYP_X}" y2="{SY+48}" stroke="{K}" stroke-width="2.2"/>')     # 棒
 add(f'<rect x="{BYP_X-8.5}" y="{SY+16.5+BYP_DZ}" width="17" height="3.5" rx="1" fill="{B}" stroke="{K}" stroke-width="1.2"/>')
 rect(BYP_X - 11, SY + 44, 22, 11, fill=METAL, rx=2, sw=1.8)                                       # 操作部
-text("APLバイパス弁", BYP_X + 24, SY + 30, 13, color="#333")
-text("（人工呼吸中に開く）", BYP_X + 24, SY + 46, 11, color="#666")
+text("bypass", BYP_X + 24, SY + 30, 13, color="#333")
+text("bypassNote", BYP_X + 24, SY + 46, 11, color="#666")
 # 呼吸バッグ：人工呼吸中もリザーバーとしてふくらみ・しぼむ。用手換気では手で押してしぼむ
 BG_P = 784                                  # バッグの差し込み口
 breathing_bag(BG_P, SY, EXP, BAG_S, BAG_KT)
@@ -265,8 +264,8 @@ if MANUAL:
     squeeze_mark(BG_P, SY, gate_win(0, TI))
 # 図の中の説明文。操作ページでは隠し、呼吸バッグの名前をクリックしたときの解説に回す（class="svgnote"。コマ撮りでは出す）
 add('<g class="svgnote">')
-for _k, _ln in enumerate(("ブロワは低速で回る。", "呼吸バッグを手で押して", "患者へガスを送る") if MANUAL else
-                         ("人工呼吸中も呼吸バッグは", "リザーバーとして回路に残り、", "ふくらみ・しぼむ")):
+for _k, _ln in enumerate(("noteBlowerMan", "noteSqueeze1", "noteSqueeze2") if MANUAL else
+                         ("noteBag1", "noteBag2", "noteBag3")):
     text(_ln, 1030, SY - 2 + 22 * _k, 15, color="#333")   # 2026-11-02：APL バイパス弁の名前と重ならないよう右へ
 add('</g>')
 # 余剰ガス排出装置
@@ -275,7 +274,7 @@ pipe([(APX + 20, SY + 30), (APX + 36, SY + 30), (APX + 36, SC_T)], inner=EXP)   
 pipe([(BYP_X - 20, SY + 30), (APX + 36, SY + 30)], inner=EXP)                    # APL バイパス弁の出口 → 合流
 EXH_Y = SY + 68                                                                  # 排気の逆止弁（合流のあと。下向きにだけ通す）
 check_valve(APX + 36, EXH_Y, EXP, is_open=True, rot=180)
-text("排気逆止弁", APX + 26, EXH_Y + 26, 13, "end", color="#333")
+text("exhaust", APX + 26, EXH_Y + 26, 13, "end", color="#333")
 # 余剰ガス排出装置（2026-11-02）：金属の箱の中に透明なため（リザーバー）。回路から来たガスはためを通って右端の
 # 吸引の口（黒：吸引の配管の色）から手術室の外へ吸い出される。ためは上の口で大気に開いていて、吸引が強すぎても
 # 弱すぎても回路に陰圧・陽圧がかからない（開放型）
@@ -288,10 +287,10 @@ for _ex in (APX + 36,):                                       # 上から来る�
     add(f'<rect x="{_ex-3.5}" y="{SC_T-1.2}" width="7" height="13" fill="{GLASS}"/>')
 for _vx in (1100, 1114):                                         # 大気への口
     add(f'<rect x="{_vx-3}" y="{SC_T-1.2}" width="6" height="13" fill="{GLASS}"/>')
-text("大気", 1107.0, SC_T - 6, 12, "middle", color="#333")
+text("scavAir", 1107.0, SC_T - 6, 12, "middle", color="#333")
 add(f'<rect x="{_rx1}" y="{SC_T+13}" width="18" height="18" rx="2" fill="{K}"/>')   # 吸引の口
-text("吸引", _rx1 + 9, SC_T + 26, 9, "middle", 700, "#fff", halo=False)
-text("→ 手術室外へ", 1200, SC_T - 7, 16, "middle", color="#333")
+text("scavSuction", _rx1 + 9, SC_T + 26, 9, "middle", 700, "#fff", halo=False)
+text("scavOut", 1200, SC_T - 7, 16, "middle", color="#333")
 
 # ================= 経路データ（JS シミュレーション用） =================
 
@@ -360,11 +359,11 @@ add('<g id="particles"></g>')
 add('<g class="svgcap">')
 CAP_Y = 830
 add(f'<rect x="12" y="{CAP_Y-28}" width="{W-24}" height="44" rx="8" fill="#f4f1fb" stroke="#cbbfe8"/>')
-_CAPS = ((((0, TI), "吸気", "呼吸バッグを手で押すと、ガスは吸収装置とブロワを通り、新鮮ガスと合わさって吸気弁から患者へ", K),
-          ((TI, CYC), "呼気", "呼気と新鮮ガスが呼吸バッグへ戻ってふくらませる。いっぱいになって圧が上がると APL 弁から余剰ガス排出装置へ", EXP_ARROW))
+_CAPS = ((((0, TI), "insp", "capBlowerManInsp", K),
+          ((TI, CYC), "exp", "capManExp", EXP_ARROW))
          if MANUAL else
-         (((0, TI), "吸気", "ブロワが呼吸バッグのガスを吸収装置を通して引き、新鮮ガスと合わさって吸気弁から患者へ送る", K),
-          ((TI, CYC), "呼気", "呼気は呼気弁と PEEP/Pmax 弁を通って呼吸バッグへ。新鮮ガスは循環流に乗って吸気弁から Y ピースを回り、呼気側からバッグへ", EXP_ARROW)))
+         (((0, TI), "insp", "capBlowerInsp", K),
+          ((TI, CYC), "exp", "capBlowerExp", EXP_ARROW)))
 for (a, b), lab, msg, col in _CAPS:
     add(gate_win(a, b))
     add(f'<rect x="24" y="{CAP_Y-20}" width="72" height="28" rx="6" fill="{col}"/>')
@@ -381,31 +380,31 @@ add('</g>')
 # ================= 部品の名前（記号なし） =================
 # ガス供給：右側の列に縦にそろえ、O2 の系統へ引き出し線でつなぐ
 LX = 500
-label("③", "逆止弁", LX, CHK_Y); leader(463, CHK_Y, LX - 16, CHK_Y)
-label("②", "減圧弁", LX, REG_Y); leader(467, REG_Y, LX - 16, REG_Y)
-label("①", "ボンベ", LX, 603); leader(476, 603, LX - 16, 603)
-label("①", "中央配管", LX, OUT_Y + 14); leader(412, OUT_Y + 14, LX - 16, OUT_Y + 14)
-text("亜酸化窒素", 130, CUT_Y - 18, 17); text("遮断弁", 130, CUT_Y + 3, 17)
-label("⑤", "ガスミキサー", 180, 264, "below")   # N₂O と Air のモジュールの間の下（リフレクタ式の「ガスモジュール」と同じ位置）
-label("⑥", "酸素フラッシュ", 512, FLUSH_Y + 45, "right")
-label("⑦", "気化器", 500, VB + 66, "right")
-label("⑧", "共通ガス出口", CGO_X + 10, 56, "left")
+label("③", "check", LX, CHK_Y); leader(463, CHK_Y, LX - 16, CHK_Y)
+label("②", "regulator", LX, REG_Y); leader(467, REG_Y, LX - 16, REG_Y)
+label("①", "cylinder", LX, 603); leader(476, 603, LX - 16, 603)
+label("①", "pipeline", LX, OUT_Y + 14); leader(412, OUT_Y + 14, LX - 16, OUT_Y + 14)
+text("n2ocut1", 130, CUT_Y - 18, 17); text("n2ocut2", 130, CUT_Y + 3, 17)
+label("⑤", "gasMixer", 180, 264, "below")   # N₂O と Air のモジュールの間の下（リフレクタ式の「ガスモジュール」と同じ位置）
+label("⑥", "flush", 512, FLUSH_Y + 45, "right")
+label("⑦", "vaporizer", 500, VB + 66, "right")
+label("⑧", "cgo", CGO_X + 10, 56, "left")
 # 呼吸回路
-label("⑨", "吸気弁", IV_X, 62, "right")
-text("蛇管・", 1182, 162, 18); text("Yピース", 1182, 186, 18)
-text("二酸化炭素", 848, 349, 18); text("吸収装置", 848, 373, 18)
-label("⑪", "呼気弁", EV_X, EXP_Y - 58, "right")
-text("APL弁", APX + 10, SY - 14, 19, "middle")   # 2026-11-02：APL 弁の真上（管のすぐ上）へ。旧：label(…, SY - 46, "left") で左上に離れていた
-text("呼吸バッグ", 748, SY + 64, 17, "middle")   # 2026-11-02：APL 弁の本体と重ならないよう 8 px 左へ。満杯のバッグの輪郭に近かったので 6 px 下へ
-label("⑯", "余剰ガス排出装置", 882, SC_T - 14, "right")   # 2026-11-02：粒の通り道と重ならないよう箱の上へ
+label("⑨", "inspValve", IV_X, 62, "right")
+text("hose1", 1182, 162, 18); text("hose2", 1182, 186, 18)
+text("absorber1", 848, 349, 18); text("absorber2", 848, 373, 18)
+label("⑪", "expValve", EV_X, EXP_Y - 58, "right")
+text("apl", APX + 10, SY - 14, 19, "middle")   # 2026-11-02：APL 弁の真上（管のすぐ上）へ。旧：label(…, SY - 46, "left") で左上に離れていた
+text("bag", 748, SY + 64, 17, "middle")   # 2026-11-02：APL 弁の本体と重ならないよう 8 px 左へ。満杯のバッグの輪郭に近かったので 6 px 下へ
+label("⑯", "scav", 882, SC_T - 14, "right")   # 2026-11-02：粒の通り道と重ならないよう箱の上へ
 
 # ================= 凡例 =================
 L2 = 770
 # 2026-11-02：管の色の凡例（吸気側・呼気側）をやめ、粒の色の凡例にした
 add(f'<circle cx="30" cy="{L2-6}" r="6" fill="#2b2b2b" stroke="#fff" stroke-width="1"/>')
-text("CO₂ を含まないガス", 44, L2, 17)
+text("gasClean", 44, L2, 17)
 add(f'<circle cx="222" cy="{L2-6}" r="6" fill="{C_CO2_DOT}" stroke="#fff" stroke-width="1"/>')
-text("CO₂ を含むガス", 236, L2, 17)
+text("gasCO2", 236, L2, 17)
 # 2026-11-02：流れの矢印の凡例はやめた（流れの矢印をやめたため）
 
 out[PIPE_MARK:PIPE_MARK] = flush_pipes()

@@ -13,6 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from build_page import build_page
+from labels import unused
 from scenes import LANGS, SCENES
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,7 +37,10 @@ def main():
     with ThreadPoolExecutor(max(1, min(6, (os.cpu_count() or 2) - 1))) as pool:
         made = {(lang, s.name): pool.submit(figure, lang, s) for lang in LANGS for s in SCENES}
         for lang, L in LANGS.items():
-            page = build_page(lang, {s.name: made[lang, s.name].result() for s in SCENES}, version, CF_TOKEN)
+            figures = {s.name: made[lang, s.name].result() for s in SCENES}
+            extra = unused(lang, (svg for svg, _ in figures.values()))
+            assert not extra, f"labels_{lang}.py に、どの図にも出ない文字がある：{extra}"
+            page = build_page(lang, figures, version, CF_TOKEN)
             out = ROOT / L.dir / "index.html"
             out.parent.mkdir(exist_ok=True)
             out.write_text(page, encoding="utf-8")

@@ -3,7 +3,7 @@
 """操作ページの英語版の文（2026-11-02）。build_page.py に --lang en を付けると使う。
 - HTML：HTML と TYPE_TABLE。キーは page_ja.py と同じ（過不足があるとビルドが止まる）。値には <b> などの印を入れてよい
 - 部品の解説：日本語版の TERMS（拡大する範囲 rect を含む）に、名前・解説だけを上書きする
-- 図の中の文字は labels_en.py（部品の識別には翻訳前の term_ids.py を使う）"""
+- 図の中の文字は labels_en.py"""
 import json
 
 LANG = "en"

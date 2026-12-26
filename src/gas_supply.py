@@ -6,7 +6,7 @@ import math
 
 from palette import (B, B_TINT, FLOAT_C, FONT, GLASS, GLASS_SHADE, K, METAL, PIPE_NAME, by_mode)
 from parts import FM_W_BOT, FM_W_TOP, check_valve
-from svg import CYC, GAS_W, TI, add, dashed, pipe, rect, text
+from svg import CYC, GAS_W, TI, add, dashed, literal, pipe, rect, text
 
 PANEL_B = 740
 MAN_Y = 120                       # 流量計の出口がつながる合流管
@@ -28,8 +28,8 @@ def frame():
     """左右の点線の枠と見出し"""
     add(f'<rect x="12" y="12" width="668" height="{PANEL_B-12}" rx="10" fill="none" stroke="{B}" stroke-width="1.8" stroke-dasharray="7 6"/>')
     add(f'<rect x="692" y="12" width="636" height="{PANEL_B-12}" rx="10" fill="none" stroke="{B}" stroke-width="1.8" stroke-dasharray="7 6"/>')
-    text("ガス供給機構・気化器", 28, 44, 22, weight=700, color=B)
-    text("呼吸回路", 708, 44, 22, weight=700, color=B)
+    text("supply", 28, 44, 22, weight=700, color=B)
+    text("circuit", 708, 44, 22, weight=700, color=B)
 
 
 def wall_and_cylinder(name, x, mode, meter_bottom):
@@ -69,7 +69,7 @@ def wall_and_cylinder(name, x, mode, meter_bottom):
     rect(xc - 10, CYL_T - 14, 20, 11, fill=METAL, rx=2, sw=1.8)                                                       # 容器弁
     add(f'<line x1="{xc+10}" y1="{CYL_T-8.5}" x2="{xc+16}" y2="{CYL_T-8.5}" stroke="{K}" stroke-width="2"/>')
     add(f'<rect x="{xc+16}" y="{CYL_T-13}" width="4" height="9" rx="1" fill="{METAL}" stroke="{K}" stroke-width="1.4"/>')  # ハンドル
-    text(name, xc, CYL_T + 50, 18, "middle", 700, "#fff", halo=False)
+    literal(name, xc, CYL_T + 50, 18, "middle", 700, "#fff", halo=False)
     # 減圧弁・逆止弁
     # 減圧弁の断面（2026-11-02）：ボンベの高い圧のガスが下から弁座を通って低圧室へ入り、上へ出る。低圧室の右の壁は
     # ダイアフラム（青＝動く膜）で、反対側のばねと押し合い、低圧室の圧が設定値を超えると、てこで弁体（青）を弁座へ
@@ -126,9 +126,9 @@ def flowmeter(name, x, low_flow):
     for _a in range(0, 360, 45):
         _r = math.radians(_a)
         add(f'<line x1="{x+27+5*math.cos(_r):.1f}" y1="{_my+5*math.sin(_r):.1f}" x2="{x+27+7.8*math.cos(_r):.1f}" y2="{_my+7.8*math.sin(_r):.1f}" stroke="{K}" stroke-width="1"/>')
-    text(name, x - 22, FM_T + 24, 18, "end", 700)
+    literal(name, x - 22, FM_T + 24, 18, "end", 700)
     if name == "Air":
-        text("停止", x - 22, FM_T + 48, 15, "end", 700, color="#666")
+        text("gasOff", x - 22, FM_T + 48, 15, "end", 700, color="#666")
 
 
 def gas_module(name, x, pulsed):
@@ -160,9 +160,9 @@ def gas_module(name, x, pulsed):
     add(f'<rect x="{x+3.5}" y="{oy+7.8}" width="10" height="2.2" fill="#fff"/>')
     add(f'<rect x="{x+13}" y="{oy-13}" width="12" height="26" fill="#fff" stroke="{K}" stroke-width="1"/>')   # センサの部屋
     add(f'<rect x="{x+13}" y="{oy-1.2}" width="12" height="2.4" fill="{B}"/>')                         # 膜（圧の差でたわむ）
-    text(name, x - 36, FM_T + 24, 18, "end", 700)
+    literal(name, x - 36, FM_T + 24, 18, "end", 700)
     if name == "Air":
-        text("停止", x - 36, FM_T + 48, 15, "end", 700, color="#666")
+        text("gasOff", x - 36, FM_T + 48, 15, "end", 700, color="#666")
 
 
 def n2o_cutoff():
@@ -180,7 +180,7 @@ def n2o_cutoff():
     add(f'<rect x="{NX-12}" y="{CUT_Y-4}" width="23" height="8" rx="1" fill="{B}" stroke="{K}" stroke-width="1"/>')             # スプール
     add(f'<rect x="{NX-3.5}" y="{CUT_Y-4.6}" width="7" height="9.2" fill="#fff"/>')        # スプールの穴（N2O の道にそろっている）
     dashed([(OX, CUT_Y + 10), (NX + 18, CUT_Y + 10)])
-    text("O₂の圧で開閉", 340, CUT_Y + 34, 16, "middle", color="#333")
+    text("n2ocutSignal", 340, CUT_Y + 34, 16, "middle", color="#333")
 
 
 def o2_flush(mode):
@@ -250,13 +250,13 @@ def vaporizers(mode):
         add(f'<line x1="{vx}" y1="{VB}" x2="{vx + 9*math.sin(pa):.1f}" y2="{VB - 9*math.cos(pa):.1f}" stroke="{K}" stroke-width="2.4" stroke-linecap="round"/>')
         add(f'<circle cx="{vx}" cy="{VB}" r="2" fill="{K}"/>')
         if on:
-            text("使用中", vx, MAN_Y - 16, 15, "middle", 700)
+            text("vapOn", vx, MAN_Y - 16, 15, "middle", 700)
         else:
-            text("停止中", vx, MAN_Y - 16, 15, "middle", 700, color="#555")
+            text("vapOff", vx, MAN_Y - 16, 15, "middle", 700, color="#555")
     # インターロック：2 台のダイヤルの間の棒（青＝動く部品）。使用中のダイヤルを回すと棒が押し出され、
     # 停止中のダイヤルの縁の切り欠きに入って回らないようにする
     add(f'<rect x="{VAPS[0]+15}" y="{VB-3}" width="{VAPS[1]-VAPS[0]-26}" height="6" rx="1" fill="{B}" stroke="{K}" stroke-width="1.2"/>')
-    text("インターロック", sum(VAPS) / 2, VB + 34, 16, "middle", 700, B)
+    text("interlock", sum(VAPS) / 2, VB + 34, 16, "middle", 700, B)
 
 
 def common_gas_outlet():

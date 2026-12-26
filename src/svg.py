@@ -4,21 +4,19 @@
 図の要素は add() で out に積み、最後に "\n".join(out) で書き出す。管（pipe）は外形を先に全部描いてから内腔を重ねるので、
 pipe() はいったん PIPES にためて、flush_pipes() の戻り値を out の決まった位置（PIPE_MARK）に差し込む。
 SMIL のアニメーションは 1 周期 CYC 秒（吸気 TI 秒＋呼気）。
-使う前に configure(lang, family) を呼ぶ（en なら図の中の文字を labels_en.py で英語に、zh なら labels_zh.py で中国語（簡体字）に、tw なら labels_tw.py で中国語（繁体字・台湾）に置き換える）。"""
+使う前に configure(lang, family) を呼ぶ。図の中の文字は text() にキーを渡し、その言語の文字を labels.py が labels_<言語>.py から引く。"""
 import math
 
-from term_ids import TERM_IDS
-import labels_en
-import labels_zh
-import labels_tw
+from labels import figure_label
 from palette import FONT, FONT_TW, FONT_ZH, K, B
+from term_ids import TERM_IDS
 
 CYC = 6.0                  # 1 周期（吸気 2 秒＋呼気 4 秒）
 TI = 2.0                   # 吸気時間
 GAS_W = 12                 # 管の太さ（外形）。内腔は 5 px 細い
 
 LANG = "ja"                # "ja"・"en"・"zh"・"tw"
-FAMILY = "b"               # 図の方式：b＝上昇式ベローズ、p＝ピストン式（英語の文字の表で、方式ごとに違う文字を選ぶため）
+FAMILY = "b"               # 図の方式：b＝上昇式ベローズ、p＝ピストン式、r＝ボリュームリフレクタ式、w＝ブロワ式（文字の表で、方式ごとに違う文字を選ぶため）
 
 out = []
 add = out.append
@@ -30,15 +28,18 @@ def configure(lang="ja", family="b"):
     LANG, FAMILY = lang, family
 
 
-def text(s, x, y, size=19, anchor="start", weight=400, color=K, halo=True):
-    term = TERM_IDS.get(s)
-    part = f' data-part="{term}"' if term else ""
-    if LANG in ("en", "zh", "tw"):
-        s, _o = {"en": labels_en.en, "zh": labels_zh.zh, "tw": labels_tw.tw}[LANG](FAMILY, s)
-        size, anchor = _o.get("size", size), _o.get("anchor", anchor)
-        x, y = x + _o.get("dx", 0), y + _o.get("dy", 0)
+def text(key, x, y, size=19, anchor="start", weight=400, color=K, halo=True):
+    """訳のある文字。key は labels_*.py のキー。押すと解説が出る文字（term_ids.py）には部品の ID を付ける"""
+    s, own = figure_label(LANG, FAMILY, key)
+    if s:                                            # 空の文字：その言語では書かない
+        literal(s, x + own.get("dx", 0), y + own.get("dy", 0), own.get("size", size), own.get("anchor", anchor), weight, color, halo, TERM_IDS.get(key))
+
+
+def literal(s, x, y, size=19, anchor="start", weight=400, color=K, halo=True, part=None):
+    """どの言語でも同じ文字（O₂ などのガスの記号と、目盛りの数字）"""
+    p = f' data-part="{part}"' if part else ""
     h = ' stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"' if halo else ""
-    add(f'<text{part} x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{color}" '
+    add(f'<text{p} x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{color}" '
         f'text-anchor="{anchor}" font-family="{FONT_ZH if LANG == "zh" else FONT_TW if LANG == "tw" else FONT}"{h}>{s}</text>')
 
 
@@ -81,16 +82,16 @@ def gate_open(phase):
     return f'<g opacity="{v[0]}">' + anim("opacity", v, f"0;{k}", "discrete")
 
 
-def label(n, name, x, y, where="right"):
+def label(n, key, x, y, where="right"):
     """部品の名前だけを、以前の記号の位置に置く"""
     if where == "right":
-        text(name, x - 12, y + 7)
+        text(key, x - 12, y + 7)
     elif where == "left":
-        text(name, x + 12, y + 7, anchor="end")
+        text(key, x + 12, y + 7, anchor="end")
     elif where == "below":
-        text(name, x, y + 8, anchor="middle")
+        text(key, x, y + 8, anchor="middle")
     elif where == "above":
-        text(name, x, y - 10, anchor="middle")
+        text(key, x, y - 10, anchor="middle")
 
 
 def leader(x1, y1, x2, y2):
