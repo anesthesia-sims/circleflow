@@ -7,6 +7,7 @@
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 JS = r"""
 const fs = require("fs");
@@ -19,7 +20,12 @@ const {TERMS, TERM_ORDER, L} = Function(html.slice(start, end) + "\nreturn {TERM
 const out = {TERMS, TERM_ORDER, PHASES: L.phases, exh:L.exhausted, manual:L.manualDecouple,
              steps:L.steps.map(s => s.replace(/<[^>]+>/g,"")), hl:L.hl};
 for (const tm of Object.values(TERMS)) { tm.words=[]; tm.families=[]; }
-for (const [,family,svg] of html.matchAll(/id="fig-([a-z]+)[^"]*"[^>]*>([\s\S]*?)<\/svg>/g)) {
+global.window = global;
+require(process.argv[2]);                                          // src/figures.js：ページの中の行の表から図を戻す
+const data = id => html.match(new RegExp(`id="${id}">([\\s\\S]*?)</script>`))[1];
+const runs = JSON.parse(data("figRuns")), figureOf = figureSource(data("figLines"), runs);
+for (const name of Object.keys(runs)) {
+  const family = name.match(/^[a-z]+/)[0], svg = figureOf(name);
   for (const [,id,label] of svg.matchAll(/<text data-part="(\w+)"[^>]*>([^<]+)<\/text>/g)) {
     const tm = TERMS[id];
     if (!tm.words.includes(label)) tm.words.push(label);
@@ -52,7 +58,7 @@ SCENE = {"bellows": "上昇式ベローズ・人工呼吸（新鮮ガスの多�
 
 
 def main(page, out):
-    d = json.loads(subprocess.run(["node", "-e", JS, page], capture_output=True, text=True, check=True).stdout)
+    d = json.loads(subprocess.run(["node", "-e", JS, page, str(Path(__file__).resolve().parent.parent / "src" / "figures.js")], capture_output=True, text=True, check=True).stdout)
     T, order = d["TERMS"], d["TERM_ORDER"]
     num = {k: i + 1 for i, k in enumerate(order)}
     L = ["# CircleFlow 解説文の一覧（確認用）\n",

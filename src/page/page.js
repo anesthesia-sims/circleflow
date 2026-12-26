@@ -5,36 +5,22 @@
   const TYPES = Object.keys(window.SCENE_GEO);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const $ = id => document.getElementById(id);
-  const figs = {};
-  for (const k of TYPES) figs[k] = document.querySelector('#fig-' + k + ' svg');
-  PHASES.bellowsLow = PHASES.bellows; PHASES.pistonLow = PHASES.piston;
-  PHASES.bellowsLowMan = PHASES.bellowsMan; PHASES.pistonLowMan = PHASES.pistonMan;
-  PHASES.reflectorLow = PHASES.reflector; PHASES.reflectorLowMan = PHASES.reflectorMan;
-  PHASES.blowerLow = PHASES.blower; PHASES.blowerLowMan = PHASES.blowerMan;
-  const family = tp => tp.startsWith('piston') ? 'piston' : tp.startsWith('reflector') ? 'reflector' : tp.startsWith('blower') ? 'blower' : 'bellows';
+  const figs = {};                                               // 組み立て済みの図（mount）。場面を初めて表示するときに作る
+  const family = tp => tp.match(/^[a-z]+/)[0];                     // 場面の名前の頭が方式：bellows・piston・reflector・blower
+  const phasesOf = tp => PHASES[tp.replace('Low', '')];           // 場面の説明は新鮮ガスの多め・低流量で共通
   const key = (fam, fl, mn) => fam + (fl === 'low' ? 'Low' : fl === 'short' ? 'Short' : '') + (mn ? 'Man' : '');
   const avail = (fam, fl, mn) => fl === 'short' && !(fam === 'reflector' && !mn) ? 'low' : fl;   // 「不足」はリフレクタ式の人工呼吸だけ。ほかへ移るときは低流量に
   let flow = 'high', man = false;                                // 新鮮ガス：high（多め）・low（低流量）・short（不足）、換気：用手換気
-  Object.values(figs).forEach(s => s.pauseAnimations());
   // 拡大縮小で動かす部品（呼吸バッグ・ばね・ベローズ）は線の太さを画面の画素で固定している（vector-effect）。そのままだと図を縮めても
   // 線が細くならず、狭い画面で太く黒い塊に見えるので、図の縮尺を掛ける（2026-11-04）
   const fitStroke = s => { const m = s.getScreenCTM(); if (m && m.a > 0) s.style.setProperty('--vs', m.a.toFixed(4)); };
   const strokeRO = new ResizeObserver(es => requestAnimationFrame(() => es.forEach(e => fitStroke(e.target))));
-  for (const s of Object.values(figs)) {
-    s.querySelectorAll('[vector-effect="non-scaling-stroke"]').forEach(el => { el.style.strokeWidth = `calc(${el.getAttribute('stroke-width')}px * var(--vs, 1))`; });
-    strokeRO.observe(s);
-  }
   const q = new URLSearchParams(location.search);
   // 撮影用の指定は最長1時間分。範囲外は通常の操作ページを開く。
   const capture = Number(q.get('t'));
   if (!Number.isFinite(capture) || capture < 0 || capture > 3600 || !q.get('t')?.trim()) q.delete('t');
+  const capturing = q.has('t');
   const BASE = {}, vbCur = {};                                   // 図ごとのもとの表示範囲と、いまの表示範囲（拡大用）
-  for (const k of TYPES) {
-    const s = figs[k], vb = s.viewBox.baseVal;
-    BASE[k] = [0, 0, vb.width, q.has('t') ? vb.height : vb.height - 68];   // 操作ページでは下の字幕の帯を切る
-    if (!q.has('t')) { s.setAttribute('viewBox', BASE[k].join(' ')); s.removeAttribute('height'); }
-    vbCur[k] = BASE[k].slice();
-  }
   let type = TYPES.includes(q.get('type')) ? q.get('type') : 'bellows';
   // ---------- 図の表示範囲（2026-11-05 著者と相談：スマートフォン対応）----------
   // 狭い画面で幅 1340 の図を幅いっぱいに縮めると文字が約 5 px になって読めない。そこで図の左右（ガス供給機構・気化器／呼吸回路。
@@ -57,28 +43,23 @@
   };
   // 循環経路を通る粒が閉じた弁を横切らないよう、呼気弁・圧制御弁とばねを一緒に表示する。
   // 開度は圧力制御の計算値ではない。呼気時の開いた図を吸気でも使う。
-  const syncCirc = () => {
-    for (const k of blowerScenes) {
-      for (const anim of figs[k].querySelectorAll('.cf-exp-path animateTransform')) {
-        const base = anim.dataset.base || (anim.dataset.base = anim.getAttribute('values'));
-        const frames = base.split(';');
-        anim.setAttribute('values', includeInsp ? frames.fill(frames[2]).join(';') : base);
-      }
+  const syncValves = k => {
+    for (const anim of figs[k].querySelectorAll('.cf-exp-path animateTransform')) {
+      const base = anim.dataset.base || (anim.dataset.base = anim.getAttribute('values'));
+      const frames = base.split(';');
+      anim.setAttribute('values', includeInsp ? frames.fill(frames[2]).join(';') : base);
     }
+  };
+  const syncCirc = () => {
+    for (const k of blowerScenes) if (figs[k]) syncValves(k);
     $('circToggle').checked = includeInsp;
     $('circReadout').hidden = !includeInsp;
   };
   syncCirc();
-  for (const k of TYPES) layers[k] = figs[k].querySelector('g[id^="particles"]');
-  const getSim = k => (sims[k] = sims[k] || (family(k) === 'piston' ? new PistonSim(window.SCENE_GEO[k], 7) : family(k) === 'reflector' ? new ReflectorSim(window.SCENE_GEO[k], 7) : family(k) === 'blower' ? new BlowerSim(blowerGeo(k), 7) : new BellowsSim(window.SCENE_GEO[k], 7)));
+  const SIM = { bellows: BellowsSim, piston: PistonSim, reflector: ReflectorSim, blower: BlowerSim };
+  const getSim = k => (sims[k] = sims[k] || new SIM[family(k)](family(k) === 'blower' ? blowerGeo(k) : window.SCENE_GEO[k], 7));
   let sim = null, layer = null;
   const valves = {};
-  for (const k of TYPES.filter(k => k.endsWith('Man'))) {
-    const plate = figs[k].querySelector('.aplPlate'), spring = figs[k].querySelector('.aplSpring');
-    // 単体SVGの周期アニメーションを、実際の排出時刻に連動した表示に置き換える。
-    for (const g of [plate, spring]) g.querySelector('animateTransform').remove();
-    valves[k] = { plate, spring, last: -1 };
-  }
   const drawValve = () => {
     const v = valves[type];
     if (!v) return;
@@ -90,7 +71,45 @@
   };
   const drawSim = tt => { sim.seek(tt); CircleFlowSim.render(sim, layer); drawValve(); if (sim.tubeD && sim.tubeD.bypass) figs[type].classList.toggle('bypOpen', !!sim.bypass); };   // バイパス弁の栓は粒の道と同じ時刻で回す（1.7.4）
 
-  if (q.has('t')) {                     // コマ撮り用：指定時刻で止める
+  // ---------- 図の組み立て ----------
+  // 17 枚を最初から置くと約 14,000 要素になるので、場面を初めて表示するときに 1 枚ずつ作る（1.10.2）。行の表から戻すのは figures.js
+  const figureOf = window.figureSource($('figLines').textContent, JSON.parse($('figRuns').textContent));
+  const dims = {}, holeCur = {};                                 // 部品の解説で、まわりを暗くする覆いと、その穴
+  const rectOf = (id, tp) => TERMS[id].rect ? TERMS[id].rect[family(tp)] || (family(tp) === 'reflector' ? TERMS[id].rect.bellows : family(tp) === 'blower' ? TERMS[id].rect.piston : null) || null : null;   // リフレクタ式の図はベローズ式、ブロワ式の図はピストン式と同じ配置なので、範囲がなければそちらを使う
+  const mount = k => {
+    if (figs[k]) return;
+    $('fig-' + k).innerHTML = figureOf(k);
+    const s = figs[k] = $('fig-' + k).firstElementChild, vb = s.viewBox.baseVal;
+    s.pauseAnimations();
+    layers[k] = s.querySelector('g[id^="particles"]');
+    s.querySelectorAll('[vector-effect="non-scaling-stroke"]').forEach(el => { el.style.strokeWidth = `calc(${el.getAttribute('stroke-width')}px * var(--vs, 1))`; });
+    strokeRO.observe(s);
+    BASE[k] = [0, 0, vb.width, capturing ? vb.height : vb.height - 68];   // 操作ページでは下の字幕の帯を切る
+    vbCur[k] = BASE[k].slice();
+    if (blowerScenes.includes(k)) syncValves(k);
+    if (k.endsWith('Man')) {
+      const plate = s.querySelector('.aplPlate'), spring = s.querySelector('.aplSpring');
+      // 単体SVGの周期アニメーションを、実際の排出時刻に連動した表示に置き換える。
+      for (const g of [plate, spring]) g.querySelector('animateTransform').remove();
+      valves[k] = { plate, spring, last: -1 };
+    }
+    if (capturing) return;
+    s.setAttribute('viewBox', BASE[k].join(' ')); s.removeAttribute('height');
+    s.querySelectorAll('text').forEach(el => {                     // 押せる部品の名前
+      if (el.closest('.svgcap') || el.closest('.svgnote')) return;
+      const id = el.dataset.part;
+      if (!id || (TERMS[id].rect && !rectOf(id, k))) return;
+      el.classList.add('term'); el.dataset.term = id;
+    });
+    const d = document.createElementNS(NS, 'path');
+    d.setAttribute('fill', '#000'); d.setAttribute('fill-opacity', '0'); d.setAttribute('fill-rule', 'evenodd');
+    d.setAttribute('pointer-events', 'none');
+    s.appendChild(d); dims[k] = d; holeCur[k] = null;
+    s.addEventListener('click', ev => onFigureClick(k, ev));
+  };
+  mount(type);
+
+  if (capturing) {                      // コマ撮り用：指定時刻で止める
     document.body.classList.add('cap');
     sim = getSim(type); layer = layers[type];
     for (const k of TYPES) $('fig-' + k).hidden = k !== type;
@@ -101,13 +120,6 @@
   }
 
   // ---------- 部品の名前：クリックで拡大して解説 ----------
-  const rectOf = (id, tp) => TERMS[id].rect ? TERMS[id].rect[family(tp)] || (family(tp) === 'reflector' ? TERMS[id].rect.bellows : family(tp) === 'blower' ? TERMS[id].rect.piston : null) || null : null;   // リフレクタ式の図はベローズ式、ブロワ式の図はピストン式と同じ配置なので、範囲がなければそちらを使う
-  for (const k of TYPES) figs[k].querySelectorAll('text').forEach(el => {
-    if (el.closest('.svgcap') || el.closest('.svgnote')) return;
-    const id = el.dataset.part;
-    if (!id || (TERMS[id].rect && !rectOf(id, k))) return;
-    el.classList.add('term'); el.dataset.term = id;
-  });
   // 押せる名前の下に点線を引く。隠れている図では文字の幅が測れないので、初めて表示したときに引く
   const ulined = {};
   const underline = k => {
@@ -121,13 +133,6 @@
       el.after(ln);
     });
   };
-  const dims = {}, holeCur = {};
-  for (const k of TYPES) {
-    const d = document.createElementNS(NS, 'path');
-    d.setAttribute('fill', '#000'); d.setAttribute('fill-opacity', '0'); d.setAttribute('fill-rule', 'evenodd');
-    d.setAttribute('pointer-events', 'none');
-    figs[k].appendChild(d); dims[k] = d; holeCur[k] = null;
-  }
   const holePath = (r, outer) => {
     const [x0, y0, x1, y1] = r, R = Math.min(14, (x1 - x0) / 2, (y1 - y0) / 2);
     return `${outer} M${x0 + R},${y0} H${x1 - R} A${R},${R} 0 0 1 ${x1},${y0 + R} V${y1 - R} A${R},${R} 0 0 1 ${x1 - R},${y1} ` +
@@ -249,7 +254,7 @@
   let tlCur = null;
   const buildTimeline = tp => {
     tlBar.innerHTML = '';
-    PHASES[tp].forEach(([lab, a, b, kind]) => {
+    phasesOf(tp).forEach(([lab, a, b, kind]) => {
       const s = document.createElement('span');
       s.className = kind; s.style.width = ((b - a) / CYC * 100) + '%'; s.textContent = lab;
       tlBar.appendChild(s);
@@ -257,16 +262,17 @@
     tlCur = document.createElement('i'); tlBar.appendChild(tlCur);
   };
   const currentTime = () => window.CircleFlowSim.breathTime(t, CYC);
-  const phaseAt = c => PHASES[type].find(([, a, e]) => c >= a && c < e) || PHASES[type][0];
+  const phaseAt = c => phasesOf(type).find(([, a, e]) => c >= a && c < e) || phasesOf(type)[0];
 
   const show = tp => {
+    mount(tp);
     closeCardNow(type);
     $('shareBox').hidden = true;
     requestDraw();
     type = tp;
     $('circRow').hidden = !blowerScenes.includes(tp);
     sim = getSim(tp); layer = layers[tp]; flow = tp.includes('Short') ? 'short' : tp.includes('Low') ? 'low' : 'high'; man = tp.endsWith('Man');
-    for (const k of Object.keys(figs)) $('fig-' + k).hidden = k !== tp;
+    for (const k of TYPES) $('fig-' + k).hidden = k !== tp;
     tw = null; setVB(tp, homeVB(tp));
     document.querySelectorAll('#typeSeg button').forEach(b => b.classList.toggle('on', b.dataset.type === family(tp)));
     document.querySelectorAll('[data-flow]').forEach(b => b.classList.toggle('on', b.dataset.flow === flow));
@@ -344,7 +350,7 @@
     const pt = figs[k].createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
     return pt.matrixTransform(figs[k].getScreenCTM().inverse());
   };
-  for (const k of TYPES) figs[k].addEventListener('click', ev => {
+  const onFigureClick = (k, ev) => {
     if (gestured) { gestured = false; return; }               // 指でずらした・広げた直後の click（タップではない）
     const tEl = ev.target.closest && ev.target.closest('text.term');
     if (tEl) { openTerm(tEl.dataset.term); return; }
@@ -355,7 +361,7 @@
     }
     getSim(k).trackNear(loc.x, loc.y, 14); requestDraw();
     updateTrack();
-  });
+  };
 
   // ---------- 表示範囲の切り替え（狭い画面のボタン）----------
   const setRange = (r, animate) => {

@@ -23,7 +23,7 @@ from scenes import LANGS, SCENES, SITE
 
 SRC = Path(__file__).resolve().parent
 KINDS = list(dict.fromkeys(s.kind for s in SCENES))
-SIM_FILES = ["sim_common.js", "sim_view.js", *(f"sim_{k}.js" for k in KINDS)]   # この順に読み込む
+SCRIPTS = ["figures.js", "sim_common.js", "sim_view.js", *(f"sim_{k}.js" for k in KINDS)]   # この順に読み込む
 TITLE_JA = "CircleFlow：麻酔器と呼吸回路のガスの流れ"
 DOI = "https://doi.org/10.5281/zenodo.24050136"
 # Google Search Console の所有確認（URL プレフィックス https://anesthesia-sims.github.io/circleflow/。2026-11-08 著者が登録）
@@ -48,12 +48,23 @@ def link(here, there):
     return ("../" if LANGS[here].dir else "") + LANGS[there].dir + "index.html"
 
 
-def uniq_ids(svg, suf):
-    """同じページに全部の場面の図を置くので、SVG 内の id に図ごとの印を付けて重複を避ける"""
-    for name in sorted(set(re.findall(r'id="([^"]+)"', svg)), key=len, reverse=True):
-        svg = (svg.replace(f'id="{name}"', f'id="{name}-{suf}"').replace(f'url(#{name})', f'url(#{name}-{suf})')
-               .replace(f'href="#{name}"', f'href="#{name}-{suf}"'))
-    return svg
+def pack_figures(svgs):
+    """17 枚の図を、重なりを除いた行の表と、図ごとの行の並び（[id の印, 始めの行, 行数, …]）にする。
+    図の行は 9 割近くがほかの図と同じなので、ページの大きさが約 1/3 になる。元に戻すのは figures.js"""
+    index, runs = {}, {}
+    for scene in SCENES:
+        at = []
+        for line in svgs[scene.name].split("\n"):
+            n = index.setdefault(line, len(index))
+            if at and n == at[-2] + at[-1]:
+                at[-1] += 1
+            else:
+                at += [n, 1]
+        runs[scene.name] = [scene.suffix, *at]
+    text = "\n".join(index)
+    assert "</script" not in text and "<!--" not in text
+    return (f'<script type="text/plain" id="figLines">{text}</script>\n'
+            f'<script type="application/json" id="figRuns">{json.dumps(runs, separators=(",", ":"))}</script>')
 
 
 def translate(lang, top, bottom):
@@ -188,10 +199,10 @@ def panels(lang, geos):
 def build_page(lang, figures, version, token=""):
     """1 つの言語のページを作って返す。figures：場面の名前 → (SVG, 経路データの JSON)"""
     L = LANGS[lang]
-    svgs = {s.name: uniq_ids(figures[s.name][0], s.suffix) for s in SCENES}
     geos = {s.name: json.loads(figures[s.name][1]) for s in SCENES}
-    figs = "\n".join(f'<div class="fig" id="fig-{k}"{"" if k == "bellows" else " hidden"}>{svg}</div>' for k, svg in svgs.items())
-    geo_js = "window.SCENE_GEO = {" + ",\n".join(f'"{k}": {figures[k][1]}' for k in svgs) + "};"
+    figs = "\n".join(f'<div class="fig" id="fig-{s.name}"{"" if s is SCENES[0] else " hidden"}></div>' for s in SCENES)   # 中身は page.js の mount が作る
+    data = pack_figures({k: svg for k, (svg, _) in figures.items()})
+    geo_js = "window.SCENE_GEO = {" + ",\n".join(f'"{s.name}": {figures[s.name][1]}' for s in SCENES) + "};"
 
     top, bottom = "\n" + read("page/top.html"), "\n" + read("page/bottom.html")
     title, text_js, sim_text_js = TITLE_JA, "\n" + read("page/terms.js"), ""
@@ -206,7 +217,7 @@ def build_page(lang, figures, version, token=""):
     top = fill(top, LANGNOTE=lang_notice(lang), LANG=lang_links(lang))
     bottom = fill(bottom, REFERENCE=panel_html, COUNTNOTE=L.count_note if token else "", VERSION=version)
     css = "\n" + read("page/page.css") + panel_css + (f"\nbody {{ font-family:{L.font}; }}\n" if L.font else "")
-    sims = "".join(f"<script>\n{read(name)}\n</script>\n" for name in SIM_FILES)
+    sims = "".join(f"<script>\n{read(name)}\n</script>\n" for name in SCRIPTS)
     return f"""<!doctype html>
 <html lang="{L.html}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -215,6 +226,7 @@ def build_page(lang, figures, version, token=""):
 {EMBED}
 {version_check(lang, version)}
 {page_views(token)}<style>{css}</style></head>{top}{figs}{bottom}
+{data}
 <script>{geo_js}{sim_text_js}</script>
 {sims}<script>
 {text_js}{lesson_js(lang)}{panel_js}
