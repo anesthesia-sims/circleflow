@@ -17,17 +17,20 @@ import json
 import math
 import sys
 
+import gas_supply
 import palette
 import svg
-from parts import apl_plate
+from breath import LUNG_MIN, LUNG_S0, LUNG_S1, TAU, T_EXH, exh_frac
+from gas_supply import CGO_X, CHK_Y, CUT_Y, FLUSH_Y, FM_B, FM_T, GASES, JOIN_Y, MAN_Y, OUT_Y, REG_Y, PIN0, POUT0, VAPS, VB, VT, VW
 from geometry import cum, plen, qpts, unit
 from palette import *   # noqa: F401,F403  色と字体（K・B・METAL・GLASS など）
-from parts import FM_W_BOT, FM_W_TOP, alveoli_path, breathing_bag, bronchus, check_valve, collar, hose, one_way_valve, port, valve_detour
+from parts import apl_plate, breathing_bag, hose, one_way_valve, port, valve_detour
+from patient import absorber, absorber_rows, airway, lung_slots, pressure_gauge, y_piece
 from svg import CYC, GAS_W, TI, add, arrow, dashed, flush_pipes, gate_open, label, leader, out, pipe, rect, text
 
 
 MODE = sys.argv[2] if len(sys.argv) > 2 else "2c"
-LUNG_TISSUE, EXP_C, EXP_ARROW, PIPE, CYL, WICK = (palette.by_mode(MODE)[k] for k in ("LUNG_TISSUE", "EXP_C", "EXP_ARROW", "PIPE", "CYL", "WICK"))
+EXP_C, EXP_ARROW, PIPE = (palette.by_mode(MODE)[k] for k in ("EXP_C", "EXP_ARROW", "PIPE"))
 W, H = 1340, 860           # 2026-11-03：ピストン式と同じ幅にそろえた（患者の側を右へ 140 px、蛇管を長く）
 _FLAGS = set(sys.argv[4:])
 SHORT = "short" in _FLAGS                   # 「不足」の場面：新鮮ガスは低流量と同じ、患者の取り込みがそれより多い（1.3）
@@ -62,54 +65,10 @@ UPTAKE = 4 if SHORT else 0
 # リフレクタの J から O2_FROM 粒目より奥をリフレクタガス（O2）で満たして慣らしを始めると、4 呼吸目に O2 が回路へ出始め、7 呼吸目に肺胞へ届く
 # （14 では最初から漏れ、22 では 9 呼吸目）。ほかの場面は O2 なし（定常状態）から始める
 O2_FROM = 18
-# 呼気は受動的：流量は呼気の始めに最大で、時定数 TAU で指数関数的に減る。T_EXH で吐き終える（残りは無視）
-TAU = 1.2                  # 呼気の時定数（秒）。模式として I:E と図の大きさに合わせた値（実機の肺は 0.5〜1 秒程度）
-T_EXH = (CYC - TI) - 0.3   # 吐き終わるまでの時間（秒）
-LUNG_MIN = 6               # 肺胞に残る粒（機能的残気量の模式）
-
-
-def exh_frac(dt):
-    """呼気開始から dt 秒で吐き出した割合（0〜1）"""
-    if dt <= 0:
-        return 0.0
-    if dt >= T_EXH:
-        return 1.0
-    return (1 - math.exp(-dt / TAU)) / (1 - math.exp(-T_EXH / TAU))
-
-
-def lung_vol(t):
-    """時刻 t（周期内）の肺胞の粒の数"""
-    if t < TI:
-        return LUNG_MIN + VT_P * t / TI
-    return LUNG_MIN + VT_P * (1 - exh_frac(t - TI))
-
-
-LUNG_S0, LUNG_S1 = 0.82, 1.0                         # 肺の輪郭の大きさ（機能的残気量のとき／吸気終末）
-
-
-def lung_scale(t):
-    return LUNG_S0 + (LUNG_S1 - LUNG_S0) * (lung_vol(t) - LUNG_MIN) / VT_P
-
-
-    # 2026-11-02：本体の下の流れの向きの矢印はやめた（粒の動きで分かる）
 
 
 # ================= 配置の基準 =================
 # 左：ガス供給機構・気化器（x 12〜680）、右：呼吸回路（x 692〜1188）
-PANEL_B = 740
-MAN_Y = 120                       # 流量計の出口がつながる合流管
-FM_T, FM_B = 150, 250             # 流量計のフロート管
-CUT_Y = 320                       # 亜酸化窒素遮断弁
-FLUSH_Y = 392                     # 酸素フラッシュの分岐
-JOIN_Y = 452                      # 中央配管とボンベの合流
-CHK_Y, REG_Y = 484, 524           # 逆止弁・減圧弁
-CYL_T, CYL_B = 560, 646           # ボンベ
-OUT_Y = 676                       # 配管端末器
-GASES = [("N₂O", 100), ("Air", 260), ("O₂", 420)]
-OX = 420
-VAPS = (500, 580)                 # 気化器 2 台
-FLUSH_X = 632
-CGO_X = 650                       # 共通ガス出口
 
 if MANUAL:
     def _bag_fill(t):
@@ -133,127 +92,18 @@ YX, YY = 1210, 270                # Y ピース（2026-11-03：幅をそろえ�
 # ================= 土台 =================
 add(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">')
 add(f'<rect width="{W}" height="{H}" fill="#fff"/>')
-add(f'<rect x="12" y="12" width="668" height="{PANEL_B-12}" rx="10" fill="none" stroke="{B}" stroke-width="1.8" stroke-dasharray="7 6"/>')
-add(f'<rect x="692" y="12" width="636" height="{PANEL_B-12}" rx="10" fill="none" stroke="{B}" stroke-width="1.8" stroke-dasharray="7 6"/>')
-text("ガス供給機構・気化器", 28, 44, 22, weight=700, color=B)
-text("呼吸回路", 708, 44, 22, weight=700, color=B)
+gas_supply.frame()
 PIPE_MARK = len(out)
 
 # ================= ガス供給（下 → 上） =================
 for name, x in GASES:
-    xp, xc = x - 30, x + 30
-    pipe([(xp, OUT_Y), (xp, JOIN_Y)], inner=PIPE[name] if MODE == "color" else "#fff")
-    pipe([(xp, JOIN_Y), (xc, JOIN_Y)])
-    pipe([(xc, CYL_T), (xc, JOIN_Y)])
-    pipe([(x, JOIN_Y), (x, FM_B)])          # 1.3.1：ガスモジュールの底まで（1.3.0 ではニードル弁の本体を外したぶん 20 px 届いていなかった。本人の指摘）
-    pipe([(x, FM_T), (x, MAN_Y)])
-    # 配管端末器：識別色（2色版は色名）
-    # 配管端末器（2026-11-02）：壁（斜線）に取り付けた金属の端末器。識別色の帯に色名、上に差し込んだホースの口金（金属）。
-    # 口金と端末器の中の道は、配管の内腔と同じ色
-    _lum = PIPE[name] if MODE == "color" else "#fff"
-    add(f'<line x1="{xp-30}" y1="{OUT_Y+34}" x2="{xp+30}" y2="{OUT_Y+34}" stroke="{K}" stroke-width="2"/>')
-    for _k in range(7):
-        add(f'<line x1="{xp-28+9*_k}" y1="{OUT_Y+40}" x2="{xp-22+9*_k}" y2="{OUT_Y+34}" stroke="{K}" stroke-width="1.2"/>')
-    rect(xp - 22, OUT_Y + 2, 44, 32, fill=METAL, rx=4)
-    add(f'<rect x="{xp-17}" y="{OUT_Y+8}" width="34" height="21" rx="3" fill="{PIPE[name]}" stroke="{K}" stroke-width="1.2"/>')
-    tc = K if (MODE == "2c" or name == "Air") else "#fff"
-    text(PIPE_NAME[name], xp, OUT_Y + 25, 17, "middle", 700, tc, halo=False)
-    rect(xp - 7, OUT_Y - 7, 14, 10, fill=METAL, rx=2, sw=1.4)                                      # ホースの口金
-    add(f'<rect x="{xp-3.5}" y="{OUT_Y-8.2}" width="7" height="11.4" fill="{_lum}"/>')
-    add(f'<line x1="{xp-7}" y1="{OUT_Y-2}" x2="{xp-3.5}" y2="{OUT_Y-2}" stroke="{K}" stroke-width="1.2"/>')
-    add(f'<line x1="{xp+3.5}" y1="{OUT_Y-2}" x2="{xp+7}" y2="{OUT_Y-2}" stroke="{K}" stroke-width="1.2"/>')
-    # ボンベ：塗色
-    # ボンベ（2026-11-02）：肩の丸い鋼の円筒（塗色は充填ガスの識別色）。円筒に見えるよう、左に照り（白・半透明）、
-    # 右に影（黒・半透明）の平らな線。上に金属の容器弁と、横に回すハンドル（使っていないので閉じている）
-    _cw, _sh = 26, 16
-    add(f'<path d="M {xc-_cw},{CYL_B-6} L {xc-_cw},{CYL_T+_sh} Q {xc-_cw},{CYL_T} {xc-9},{CYL_T} L {xc+9},{CYL_T} '
-        f'Q {xc+_cw},{CYL_T} {xc+_cw},{CYL_T+_sh} L {xc+_cw},{CYL_B-6} Q {xc+_cw},{CYL_B} {xc+_cw-6},{CYL_B} '
-        f'L {xc-_cw+6},{CYL_B} Q {xc-_cw},{CYL_B} {xc-_cw},{CYL_B-6} Z" fill="{CYL[name]}" stroke="{K}" stroke-width="2.2"/>')
-    add(f'<line x1="{xc-20.5}" y1="{CYL_T+18}" x2="{xc-20.5}" y2="{CYL_B-9}" stroke="#fff" stroke-opacity="0.45" stroke-width="3" stroke-linecap="round"/>')
-    add(f'<line x1="{xc+20.5}" y1="{CYL_T+18}" x2="{xc+20.5}" y2="{CYL_B-9}" stroke="#000" stroke-opacity="0.28" stroke-width="3" stroke-linecap="round"/>')
-    add(f'<rect x="{xc-6}" y="{CYL_T-4}" width="12" height="5" fill="{METAL}" stroke="{K}" stroke-width="1.4"/>')       # 首
-    rect(xc - 10, CYL_T - 14, 20, 11, fill=METAL, rx=2, sw=1.8)                                                       # 容器弁
-    add(f'<line x1="{xc+10}" y1="{CYL_T-8.5}" x2="{xc+16}" y2="{CYL_T-8.5}" stroke="{K}" stroke-width="2"/>')
-    add(f'<rect x="{xc+16}" y="{CYL_T-13}" width="4" height="9" rx="1" fill="{METAL}" stroke="{K}" stroke-width="1.4"/>')  # ハンドル
-    text(name, xc, CYL_T + 50, 18, "middle", 700, "#fff", halo=False)
-    # 減圧弁・逆止弁
-    # 減圧弁の断面（2026-11-02）：ボンベの高い圧のガスが下から弁座を通って低圧室へ入り、上へ出る。低圧室の右の壁は
-    # ダイアフラム（青＝動く膜）で、反対側のばねと押し合い、低圧室の圧が設定値を超えると、てこで弁体（青）を弁座へ
-    # 押しつけて閉じる。ボンベは使っていないので弁体は閉じた姿
-    rect(xc - 17, REG_Y - 16, 34, 32, fill=METAL)
-    add(f'<rect x="{xc-3}" y="{REG_Y+4}" width="6" height="13.2" fill="#fff"/>')        # 高圧の入口
-    add(f'<rect x="{xc-10}" y="{REG_Y-8}" width="16" height="12" fill="#fff"/>')       # 低圧室
-    add(f'<rect x="{xc-3}" y="{REG_Y-17.2}" width="6" height="9.4" fill="#fff"/>')      # 出口
-    add(f'<rect x="{xc+8.5}" y="{REG_Y-8}" width="6.5" height="12" fill="#fff"/>')     # ばねの部屋
-    add(f'<path d="M {xc+8.5},{REG_Y-2} l 1.6,-4 l 1.6,8 l 1.6,-8 l 1.6,8 l 0.1,-4" fill="none" stroke="{K}" stroke-width="1.1" stroke-linejoin="round"/>')
-    add(f'<rect x="{xc+6}" y="{REG_Y-10}" width="2.5" height="16" fill="{B}" stroke="{K}" stroke-width="0.8"/>')   # ダイアフラム
-    add(f'<line x1="{xc+6}" y1="{REG_Y-1}" x2="{xc+1}" y2="{REG_Y+1.5}" stroke="{K}" stroke-width="1.2"/>')          # てこ
-    add(f'<rect x="{xc-5}" y="{REG_Y+1}" width="10" height="3" rx="0.8" fill="{B}" stroke="{K}" stroke-width="0.8"/>')  # 弁体
-    check_valve(xc, CHK_Y)                                       # ボンベ側：使っていない（閉じた姿）
-    check_valve(xp, CHK_Y, PIPE[name] if MODE == "color" else "#fff", is_open=(name != "Air"))   # 中央配管側：流れている系統は開いた姿
-    # ガスモジュール（1.3、2026-11-04）：Flow-i では流量計・ニードル弁の代わりに、ガスごとの電子制御のモジュールが流量を作る
-    # （Flow-i サービスマニュアル §3.8、FDA K102182）。金属の箱の中に、下から：比例弁（コイルが鉄心＝弁体（青）を引き上げ、ノズルとの
-    # すき間で流量を決める。人工呼吸では吸気中に大きく開き、用手換気では一定）、流量センサ（通路を絞るオリフィスの前後の圧の差を膜（青）で
-    # 測る）。温度・供給圧のセンサは省く。Air は使っていないので弁は閉じた姿。粒の通り道（管の中心）は変えていない
-    rect(x - 28, FM_T, 56, FM_B - FM_T, fill=METAL, rx=4)
-    add(f'<rect x="{x-3.5}" y="{FM_T-1.2}" width="7" height="{FM_B-FM_T+2.4}" fill="#fff"/>')              # 通路
-    vy = FM_B - 24                                                                                     # 比例弁のノズル（弁座）の高さ
-    add(f'<rect x="{x-9}" y="{vy-28}" width="18" height="26" fill="#fff"/>')                             # 弁の部屋
-    add(f'<path d="M {x-3.5},{vy+4} L {x-1.6},{vy} L {x-3.5},{vy-4} Z" fill="{METAL}" stroke="{K}" stroke-width="1"/>')   # ノズル
-    add(f'<path d="M {x+3.5},{vy+4} L {x+1.6},{vy} L {x+3.5},{vy-4} Z" fill="{METAL}" stroke="{K}" stroke-width="1"/>')
-    for _sx in (x - 22, x + 13):                                                                       # コイル（左右）
-        for _k in range(4):
-            add(f'<rect x="{_sx}" y="{vy-27+5.6*_k:.1f}" width="9" height="4" fill="none" stroke="{K}" stroke-width="1"/>')
-    _gk = f"0;{TI/CYC-0.012:.4f};{TI/CYC+0.018:.4f};0.985;1"
-    if name == "Air":
-        add('<g>')                                                                                     # 閉：弁体の先がノズルに入っている
-    elif MANUAL:
-        add('<g transform="translate(0 -5)">')                                                         # 用手換気：一定の開き
-    else:                                                                                              # 人工呼吸：吸気中に大きく開く（新鮮ガスを主に吸気中に）
-        add(f'<g><animateTransform attributeName="transform" type="translate" values="0 -8;0 -8;0 -3;0 -3;0 -8" keyTimes="{_gk}" dur="{CYC}s" repeatCount="indefinite"/>')
-    add(f'<path d="M {x-4},{vy-24} L {x+4},{vy-24} L {x+4},{vy-7} L {x},{vy+0.5} L {x-4},{vy-7} Z" fill="{B}" stroke="{K}" stroke-width="1.2" stroke-linejoin="round"/>')   # 弁体（先細り）
-    add('</g>')
-    oy = FM_T + 30                                                                                     # 流量センサ：オリフィスと圧の差を測る膜
-    for _sx in (x - 3.5, x + 1.5):
-        add(f'<rect x="{_sx}" y="{oy-1.5}" width="2" height="3" fill="{METAL}" stroke="{K}" stroke-width="0.8"/>')   # オリフィス板
-    add(f'<rect x="{x+3.5}" y="{oy-10}" width="10" height="2.2" fill="#fff"/>')                        # 絞りの前後から圧を取り出す細い道
-    add(f'<rect x="{x+3.5}" y="{oy+7.8}" width="10" height="2.2" fill="#fff"/>')
-    add(f'<rect x="{x+13}" y="{oy-13}" width="12" height="26" fill="#fff" stroke="{K}" stroke-width="1"/>')   # センサの部屋
-    add(f'<rect x="{x+13}" y="{oy-1.2}" width="12" height="2.4" fill="{B}"/>')                         # 膜（圧の差でたわむ）
-    text(name, x - 36, FM_T + 24, 18, "end", 700)
-    if name == "Air":
-        text("停止", x - 36, FM_T + 48, 15, "end", 700, color="#666")
+    gas_supply.wall_and_cylinder(name, x, MODE, FM_B)
+    gas_supply.gas_module(name, x, pulsed=not MANUAL)
 
 
 # 2026-11-02：ガスの流れの向きを示す三角形の矢印はやめた（粒の動きで分かるため。著者の指摘）。弁の開閉は弁板の動きで示す
-# 亜酸化窒素遮断弁（O2 の供給圧で開閉）
-NX = 100
-# 断面（2026-11-02）：N2O の道を横切るすべり弁（スプール、青＝動く部品）。O2 の圧が右の部屋からスプールを左へ押し、
-# ばねが縮んでスプールの穴が N2O の道にそろうと通す（今の姿）。O2 の圧がなくなると、ばねがスプールを右へ戻し、
-# 穴のない部分で道をふさぐ。粒の通り道（道の中心）は変えていない
-rect(NX - 18, CUT_Y - 17, 36, 34, fill=METAL)
-add(f'<rect x="{NX-3.5}" y="{CUT_Y-18.2}" width="7" height="36.4" fill="#fff"/>')       # N2O の道
-add(f'<rect x="{NX-16}" y="{CUT_Y-5}" width="30" height="10" fill="#fff"/>')           # スプールの穴（シリンダー）
-add(f'<rect x="{NX+11}" y="{CUT_Y}" width="3" height="12" fill="#fff"/>')               # O2 の部屋へ通じる道
-add(f'<rect x="{NX+11}" y="{CUT_Y+8}" width="7.2" height="4" fill="#fff"/>')
-add(f'<path d="M {NX-16},{CUT_Y} l 0.7,-3.5 l 0.8,7 l 0.8,-7 l 0.8,7 l 0.9,-3.5" fill="none" stroke="{K}" stroke-width="1"/>')   # ばね（縮んでいる）
-add(f'<rect x="{NX-12}" y="{CUT_Y-4}" width="23" height="8" rx="1" fill="{B}" stroke="{K}" stroke-width="1"/>')             # スプール
-add(f'<rect x="{NX-3.5}" y="{CUT_Y-4.6}" width="7" height="9.2" fill="#fff"/>')        # スプールの穴（N2O の道にそろっている）
-dashed([(OX, CUT_Y + 10), (NX + 18, CUT_Y + 10)])
-text("O₂の圧で開閉", 340, CUT_Y + 34, 16, "middle", color="#333")
-
-# 酸素フラッシュ
-pipe([(OX, FLUSH_Y), (FLUSH_X, FLUSH_Y), (FLUSH_X, MAN_Y + 5)])
-# 弁の本体（白い箱）の表面に、緑の押しボタン。誤って押さないよう灰色の囲い（ガード）で囲む。
-# 図のほかの部品と同じく、黒い輪郭線と平らな塗りだけで描く（陰影・グラデーションは使わない。2026-11-02）。
-# 緑は O2 の色。配管の緑（#1e9e4a）のままでは白い字が読みにくいので、同じ緑の濃い色にする
-FB_X = 520
-FB_GREEN = "#157a3a" if PIPE["O₂"] != "#ffffff" else "#ffffff"
-FB_TEXT = "#fff" if FB_GREEN != "#ffffff" else K
-rect(FB_X - 25, FLUSH_Y - 23, 50, 46, rx=7)
-add(f'<circle cx="{FB_X}" cy="{FLUSH_Y}" r="19" fill="{METAL}" stroke="{K}" stroke-width="2.2"/>')
-add(f'<circle cx="{FB_X}" cy="{FLUSH_Y}" r="14" fill="{FB_GREEN}" stroke="{K}" stroke-width="2.2"/>')
-add(f'<text x="{FB_X}" y="{FLUSH_Y + 4.5}" font-family="{FONT}" font-size="13" font-weight="700" fill="{FB_TEXT}" text-anchor="middle">O₂</text>')
+gas_supply.n2o_cutoff()
+gas_supply.o2_flush(MODE)
 
 # 制御部（1.3、2026-11-04）：麻酔器の電子制御。設定した流量・酸素濃度・麻酔薬濃度になるよう、ガスモジュールの弁と気化器の注入量を決める。
 # 点線は制御の信号（亜酸化窒素遮断弁の「O₂ の圧」の線と同じ描き方。実機の電気配線の形ではない）
@@ -269,7 +119,6 @@ for _, _x in GASES:
 # 入口ポートから加熱した気化室に入り、注入器が液体の麻酔薬を短いパルスで室内へ噴いて蒸発させ、蒸気と混ざって出口ポートから合流管へ戻る。
 # 液は下の容器にあり、新鮮ガスの圧で加圧されて注入器へ送られる。濃度は電子的に設定し（ダイヤルはない）、2 台のうち選んだ 1 台だけが働く
 # （機械式のインターロックはない）。灯心・バイパス路・濃度ダイヤルの従来型（上昇式ベローズ・ピストン式の図）とは中身が違う
-VW, VT, VB = 70, MAN_Y + 26, MAN_Y + 96
 ON = VAPS[0]
 PIN, POUT = ON - VW / 2 + 14, ON + VW / 2 - 14
 CH_T, CH_B = VT + 18, VT + 40                   # 加熱気化室の上下
@@ -318,12 +167,7 @@ for vx in VAPS:
         text("使用中", vx, MAN_Y - 24, 15, "middle", 700)
     else:
         text("停止中", vx, MAN_Y - 24, 15, "middle", 700, color="#555")
-
-# 共通ガス出口
-# 2026-11-02：金属の継ぎ手の断面。中を合流管のガスが通り、右の先細りの口に呼吸回路側の管をつなぐ
-rect(CGO_X, MAN_Y - 16, 14, 32, fill=METAL, rx=2)
-add(f'<path d="M {CGO_X+14},{MAN_Y-10} L {CGO_X+22},{MAN_Y-8} L {CGO_X+22},{MAN_Y+8} L {CGO_X+14},{MAN_Y+10} Z" fill="{METAL}" stroke="{K}" stroke-width="1.6" stroke-linejoin="round"/>')
-add(f'<rect x="{CGO_X-1.2}" y="{MAN_Y-3.5}" width="{24.4}" height="7" fill="#fff"/>')
+gas_supply.common_gas_outlet()
 
 # ================= 呼吸回路 =================
 INSP, EXP = INSP_C, EXP_C
@@ -348,10 +192,6 @@ YE = (YX - YL * _ue[0], YY - YL * _ue[1])  # 呼気側の枝の口
 YP = (1238, YY)                            # 患者側の口
 # 回路内圧計
 pipe([(AX, 180), (AX + 30, 180)], inner=INSP, w=9)
-add(f'<circle cx="{AX+50}" cy="180" r="20" fill="#fff" stroke="{K}" stroke-width="2.2"/>')
-for k in range(7):
-    aa = math.radians(150 + k * 40)
-    add(f'<line x1="{AX+50+14*math.cos(aa):.1f}" y1="{180+14*math.sin(aa):.1f}" x2="{AX+50+19*math.cos(aa):.1f}" y2="{180+19*math.sin(aa):.1f}" stroke="{K}" stroke-width="1.5"/>')
 # 針：回路内圧（cmH2O）に合わせて回る。目盛は 0〜30 cmH2O を 240°（150°→390°）に割り当てる
 # 従量式・定常流の波形：吸気の始めに抵抗分だけ跳ね上がり、吸気中は直線的に上がって吸気終末で最高。
 # 呼気に入ると急に下がり、PEEP/APL 弁で設定した PEEP（ここでは 2 cmH2O）まで下がる
@@ -359,16 +199,7 @@ GX, GY = AX + 50, 180
 P_KEYS = ([(0.0, 2.0), (0.12, 6.0), (TI, 16.0), (TI + 0.12, 3.0), (max(TI + 0.4, T_FULL - 0.15), 1.5), (T_FULL + 0.15, 2.0), (CYC, 2.0)]
           if MANUAL else   # 用手換気：バッグが満杯になって PEEP/APL 弁が開くと、設定圧が残る
           [(0.0, 2.0), (0.12, 6.0), (TI, 16.0), (TI + 0.12, 3.0), (TI + 0.6, 2.0), (CYC, 2.0)])
-def _ang(pv):
-    return 150 + 240 * pv / 30
-add(f'<g><animateTransform attributeName="transform" type="rotate" '
-    f'values="{";".join(f"{_ang(pv):.1f} {GX} {GY}" for _, pv in P_KEYS)}" '
-    f'keyTimes="{";".join(f"{tk/CYC:.4f}" for tk, _ in P_KEYS)}" calcMode="linear" dur="{CYC}s" repeatCount="indefinite"/>'
-    f'<line x1="{GX}" y1="{GY}" x2="{GX+15}" y2="{GY}" stroke="{B}" stroke-width="3" stroke-linecap="round"/></g>')
-add(f'<circle cx="{GX}" cy="{GY}" r="3" fill="{K}"/>')
-for pv, lab in ((0, "0"), (15, "15"), (30, "30")):
-    a = math.radians(_ang(pv))
-    text(lab, GX + 10.5 * math.cos(a), GY + 10.5 * math.sin(a) + 3, 7.5, "middle", color="#333", halo=False)
+pressure_gauge(GX, GY, P_KEYS)
 text("回路内圧計", AX + 76, 187, 17)
 text("cmH₂O", AX + 76, 203, 11, color="#555")
 # 呼気側の管：呼気弁 → 吸収装置
@@ -386,83 +217,16 @@ HIL = (TR_X, 362)                           # 気管分岐部（肺胞の入口�
 LOBES = (TR_X - 19, TR_X + 19)              # 左右の肺葉の中心 x
 LOBE_W, LOBE_T, LOBE_B = 30, 386, 492       # 肺葉の幅と上下（気管支に長さをもたせるため分岐部から 24 px 下）
 LOBE = (LOBE_W, LOBE_T, LOBE_B)
-# 描画順：気管と気管支の外形（黒）→ 肺葉の輪郭（伸縮）→ 内腔（白）。内腔は肺葉の壁を越えて少し中まで伸ばし、
-# 気管支が肺胞の中へ開いて見えるようにする
-_tr = f"M {YP[0]},{YY} L {TR_X},{YY} L {TR_X},{HIL[1]}"
-add(f'<path d="{_tr}" fill="none" stroke="{K}" stroke-width="16" stroke-linecap="butt" stroke-linejoin="round"/>')
-
-
-for lx in LOBES:
-    x0, y0, x1, y1 = bronchus(lx, 0.0, 1.0, HIL, LOBE_T)
-    add(f'<path d="M {x0},{y0} L {x1:.1f},{y1:.1f}" stroke="{K}" stroke-width="12" stroke-linecap="butt"/>')
-add(f'<circle cx="{HIL[0]}" cy="{HIL[1]}" r="8" fill="{K}"/>')
-# 肺葉：容量に合わせて気管分岐部を中心に伸縮
-_lk = [0.0, TI] + [TI + k * 0.1 for k in range(1, int(T_EXH / 0.1) + 1)] + [CYC]
-add(f'<g transform="translate({HIL[0]},{HIL[1]})"><g><animateTransform attributeName="transform" type="scale" '
-    f'values="{";".join(f"{lung_scale(t):.4f}" for t in _lk)}" keyTimes="{";".join(f"{t/CYC:.4f}" for t in _lk)}" '
-    f'calcMode="linear" dur="{CYC}s" repeatCount="indefinite"/><g transform="translate({-HIL[0]},{-HIL[1]})">')
-for lx in LOBES:
-    # 肺葉は肺胞の房：輪郭を小さな袋の並び（波形）にし、壁（肺胞壁と毛細血管）を薄い赤の帯で示す。
-    # 中のガスの空間は白（管の内腔と同じ）。中に肺胞を薄い赤の輪で並べる。輪は粒の座席（GEO の lung.slots）
-    # と同じ位置なので、粒は 1 つずつ肺胞の中に入って見える（2026-11-02）
-    add(f'<path d="{alveoli_path(lx, 0, LOBE)}" fill="{LUNG_TISSUE}" stroke="{K}" stroke-width="2" stroke-linejoin="round"/>')
-    add(f'<path d="{alveoli_path(lx, 3, LOBE)}" fill="#fff"/>')
-    for r in range(8):
-        for dx in (-6, 6):
-            add(f'<circle cx="{lx + dx}" cy="{LOBE_T + 10 + 11.5 * r}" r="5.4" fill="none" stroke="{LUNG_TISSUE}" stroke-width="1.5"/>')
-add('</g></g></g>')
-# 内腔
-add(f'<path d="{_tr}" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="butt" stroke-linejoin="round"/>')
-add(f'<circle cx="{HIL[0]}" cy="{HIL[1]}" r="5" fill="#fff"/>')
-for lx in LOBES:
-    # 気管支の内腔（外形と同じ軸線上）：肺葉の壁の手前までは白、壁をまたぐ部分は肺葉の色
-    # （壁の線を途切れさせて肺胞へ開いて見せる。肺葉が縮んでいるときも壁が途切れるよう、手前から奥までまたがせる）
-    x0, y0, x1, y1 = bronchus(lx, 0.0, 0.62, HIL, LOBE_T)
-    add(f'<path d="M {x0},{y0} L {x1:.1f},{y1:.1f}" stroke="#fff" stroke-width="6" stroke-linecap="butt"/>')
-    x0, y0, x1, y1 = bronchus(lx, 0.62, 1.22, HIL, LOBE_T)
-    add(f'<path d="M {x0:.1f},{y0:.1f} L {x1:.1f},{y1:.1f}" stroke="{B_TINT2}" stroke-width="6" stroke-linecap="butt"/>')
+airway(YP, TR_X, HIL, LOBES, LOBE, VT_P, MODE)
 text("患者", TR_X, 250, 15, "middle", 700)
 text("気管", TR_X - 10, 322, 12, "end", color="#333")     # 2026-11-04：図の枠の点線にかからないよう気管の左へ
 text("(死腔)", TR_X - 10, 338, 11, "end", color="#333")
 if LANG == "en":                                  # 英語は 1 行では蛇管にかかるので、(dead と space) の 2 行に分ける
     text("space)", TR_X - 10, 344, 9, "end", color="#333")
 text("肺胞", TR_X, 508, 13, "middle", color="#333")   # 2026-11-02：輪郭の袋のふくらみと重ならないよう 8 px 下げた
-# Y ピース本体：3 本の管を、外形→内腔の順に描いて継ぎ目なく合流させる
-_legs = [(YI, (YX, YY)), (YE, (YX, YY)), ((YX, YY), YP)]
-for (ax, ay), (bx, by) in _legs:
-    add(f'<path d="M {ax:.1f},{ay:.1f} L {bx:.1f},{by:.1f}" stroke="{K}" stroke-width="20" stroke-linecap="butt"/>')
-add(f'<circle cx="{YX}" cy="{YY}" r="10" fill="{K}"/>')
-for (ax, ay), (bx, by) in _legs:
-    add(f'<path d="M {ax:.1f},{ay:.1f} L {bx:.1f},{by:.1f}" stroke="#fff" stroke-width="14" stroke-linecap="butt"/>')
-add(f'<circle cx="{YX}" cy="{YY}" r="7" fill="#fff"/>')
-for (cx, cy), (ux, uy) in [(YI, _ui), (YE, _ue), (YP, (-1, 0))]:
-    collar(cx, cy, ux, uy)
+y_piece((YX, YY), YI, YE, YP, _ui, _ue)
 one_way_valve(EV_X, EXP_Y, -1, EXP, open_phase="exp")
-# 二酸化炭素吸収装置：下から入った呼気が吸収剤の層を上へ抜ける
-# 容器は透明な樹脂：流量計のガラス管と同じ薄い青で「透けて中の吸収剤が見える」ことを示し、
-# 左の白い照りと右の青い影（平らな線）で円筒に見せる。上下は回路につながる金属の口金（2026-11-02）
-add(f'<rect x="{AX-40}" y="{CT}" width="80" height="{CB-CT}" rx="10" fill="{GLASS}" stroke="{K}" stroke-width="2.2"/>')
-add(f'<line x1="{AX-35.5}" y1="{CT+12}" x2="{AX-35.5}" y2="{CB-12}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>')
-add(f'<line x1="{AX+35.5}" y1="{CT+12}" x2="{AX+35.5}" y2="{CB-12}" stroke="{GLASS_SHADE}" stroke-width="3" stroke-linecap="round"/>')
-PT, PB = CT + 14, CB - 14
-# 吸収剤の粒：9 層。層の番号はガスの入口（下）から 0, 1, …, 8。色はシミュレーターが
-# 吸収した CO2 の累計に合わせて塗り替える（未使用：白 → 使い切り：紫）。最初は全層が未使用
-ABS_ROWS = 9
-ABS_PITCH = 12.6
-for r in range(ABS_ROWS):
-    yy = PT + 7 + r * ABS_PITCH
-    off = 0 if r % 2 == 0 else 6.5
-    for c in range(5):
-        xx = AX - 26 + off + c * 13
-        if xx > AX + 30:
-            continue
-        add(f'<circle cx="{xx:.1f}" cy="{yy:.1f}" r="5.6" fill="{INSP}" stroke="#555" stroke-width="1.1" data-absrow="{ABS_ROWS - 1 - r}"/>')
-# 吸収剤を上下から押さえる金属の穴あき板（黒い点が穴。ガスは穴を通り、粒は通さない）
-for yy in (PT, PB):
-    add(f'<rect x="{AX-38}" y="{yy-2.5}" width="76" height="5" fill="{METAL}" stroke="{K}" stroke-width="1.2"/>')
-    add(f'<line x1="{AX-35}" y1="{yy}" x2="{AX+35}" y2="{yy}" stroke="{K}" stroke-width="2" stroke-dasharray="2 3.8"/>')
-for yy in (CT - 5, CB - 7):
-    rect(AX - 44, yy, 88, 12, fill=METAL, rx=3)
+absorber(AX, CT, CB)
 # ボリュームリフレクタ：合流点 J から下りて、とぐろ状に巻いた長い管（約 1.2 L、可動部はない）。
 # 患者側の端 J から入ったガスは同じ端から出る（後入れ先出し）。奥の端 K にはリフレクタガス（O2）の入口と
 # PEEP/APL 弁がつながる。実機ではプラスチックの管を機械の中にコンパクトに巻いてある
@@ -608,7 +372,6 @@ TUBES = {
 
 
 _cD = cum(TUBES["D"])
-PIN0, POUT0 = VAPS[0] - VW / 2 + 14, VAPS[0] + VW / 2 - 14
 cy_ = (CH_T + CH_B) / 2
 
 def supply_path(gx, chamber):
@@ -647,8 +410,7 @@ GEO = {
     "absD": [_cD[2], _cD[3]],                                  # D の弧長のうち吸収装置の範囲
     # 吸収剤の層（入口側から）：D の弧長の範囲。層ごとの容量は CO2 の粒の数（時間を縮めた値）
     "absorber": {
-        "rows": [[_cD[2] + (CB - (PT + 7 + r * ABS_PITCH + ABS_PITCH / 2)), _cD[2] + (CB - (PT + 7 + r * ABS_PITCH - ABS_PITCH / 2))]
-                 for r in reversed(range(ABS_ROWS))],
+        "rows": absorber_rows(_cD[2], CT, CB),
         "cap": ABS_CAP, "spread": [0.6, 0.3, 0.1],
         "fresh": "#ffffff", "used": ABS_USED_C,
     },
@@ -657,7 +419,7 @@ GEO = {
     "supply": [supply_path(420, True), supply_path(100, False), supply_path(420, False), supply_path(100, True)],
     "nodes": {"J": J, "K": RK, "MJ": (KX, RYS[3]), "JFG": J_FG, "Y": (YX, YY), "LG": LG},
     "lung": {"hilum": HIL, "s0": LUNG_S0, "s1": LUNG_S1,
-             "slots": [(lx + dx, LOBE_T + 10 + 11.5 * r) for lx in LOBES for r in range(8) for dx in (-6, 6)]},
+             "slots": lung_slots(LOBES, LOBE_T)},
     "exhale": {"tau": TAU, "tEnd": T_EXH},
 }
 if MANUAL:                                          # 用手換気：呼吸バッグの席と大きさ、満杯の時刻（sim_reflector.js が見る）
